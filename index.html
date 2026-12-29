@@ -1,0 +1,1861 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Csuszi & Szabi Naptár</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Inter betűtípus -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background-color: #F4F6F9;
+      color: #0F172A;
+    }
+    /* Finom gördítősáv */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #CBD5E1; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #94A3B8; }
+    .modal-backdrop {
+      background: rgba(15, 23, 42, 0.45);
+      backdrop-filter: blur(2px);
+    }
+    .calendar-cell {
+      min-height: 92px;
+      transition: transform 0.1s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+    }
+    @media (max-width: 640px) {
+      .calendar-cell {
+        min-height: 70px;
+      }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- ===================================================================== -->
+  <!-- TOAST ÉRTESÍTÉSEK (Soha nem használunk alert() vagy confirm()-ot!)    -->
+  <!-- ===================================================================== -->
+  <div id="toast-container" class="fixed top-4 right-4 z-[100] flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+  <!-- ===================================================================== -->
+  <!-- BETÖLTŐ KÉPERNYŐ                                                      -->
+  <!-- ===================================================================== -->
+  <div id="loading-screen" class="fixed inset-0 z-50 bg-[#F4F6F9] flex flex-col items-center justify-center gap-3">
+    <div class="w-10 h-10 border-4 border-blue-600 border-t-transparent rounded-full animate-spin"></div>
+    <p class="text-sm font-medium text-slate-600">Adatok betöltése...</p>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- BELÉPÉS / REGISZTRÁCIÓ KÉPERNYŐ                                       -->
+  <!-- ===================================================================== -->
+  <div id="auth-screen" class="hidden min-h-screen flex items-center justify-center p-4">
+    <div class="w-full max-w-md bg-white rounded-2xl shadow-lg border border-slate-200/80 overflow-hidden">
+      <div class="bg-slate-900 text-white px-6 py-6 text-center">
+        <div class="inline-flex items-center justify-center w-12 h-12 rounded-xl bg-blue-600/20 border border-blue-400/30 mb-3">
+          <svg class="w-6 h-6 text-blue-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <rect x="3" y="4" width="18" height="18" rx="3" />
+            <path d="M16 2v4M8 2v4M3 10h18M8 14h.01M12 14h.01M16 14h.01M8 18h.01M12 18h.01" />
+          </svg>
+        </div>
+        <h1 class="text-xl font-bold tracking-tight">Csuszi &amp; Szabi</h1>
+        <p class="text-xs text-slate-300 mt-1">Közös beosztás-, csuszi- és szabadság-nyilvántartó</p>
+      </div>
+
+      <div class="p-6">
+        <!-- Fülváltó: Belépés / Regisztráció -->
+        <div class="grid grid-cols-2 bg-slate-100 p-1 rounded-xl mb-5">
+          <button id="tab-login" type="button" class="py-2 text-sm font-semibold rounded-lg bg-white text-slate-900 shadow-sm transition">
+            Belépés
+          </button>
+          <button id="tab-register" type="button" class="py-2 text-sm font-semibold rounded-lg text-slate-600 hover:text-slate-900 transition">
+            Regisztráció
+          </button>
+        </div>
+
+        <form id="auth-form" class="space-y-4">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1.5" for="auth-username">Felhasználónév</label>
+            <input id="auth-username" type="text" required autocomplete="username" placeholder="pl. anna, peti, kata"
+              class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500" />
+            <p class="text-[11px] text-slate-400 mt-1">E-mail cím nem szükséges, csak a felhasználónév és jelszó.</p>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1.5" for="auth-password">Jelszó</label>
+            <input id="auth-password" type="password" required minlength="6" autocomplete="current-password" placeholder="Legalább 6 karakter"
+              class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500" />
+          </div>
+
+          <!-- Regisztrációs extra mezők -->
+          <div id="register-fields" class="hidden space-y-4 pt-1 border-t border-slate-100">
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1.5" for="auth-displayname">Megjelenítendő név (becenév)</label>
+              <input id="auth-displayname" type="text" maxlength="24" placeholder="pl. Anna"
+                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+            </div>
+
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1.5" for="auth-annual-leave">Éves szabadságkeret (<span id="reg-year-label"></span>)</label>
+              <input id="auth-annual-leave" type="number" min="0" max="60" value="20"
+                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+            </div>
+
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1.5">Saját szín választása</label>
+              <div id="register-color-picker" class="grid grid-cols-3 gap-2"></div>
+            </div>
+          </div>
+
+          <div id="auth-error" class="hidden text-xs font-medium text-rose-700 bg-rose-50 border border-rose-200 rounded-xl px-3.5 py-2.5"></div>
+
+          <button id="auth-submit-btn" type="submit"
+            class="w-full py-2.5 px-4 bg-blue-600 hover:bg-blue-700 text-white font-semibold text-sm rounded-xl shadow-sm transition">
+            Bejelentkezés
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- FŐ ALKALMAZÁS                                                         -->
+  <!-- ===================================================================== -->
+  <div id="app-screen" class="hidden flex-1 flex flex-col">
+
+    <!-- Felső navigációs sáv -->
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-30">
+      <div class="max-w-7xl mx-auto px-3 sm:px-6 h-16 flex items-center justify-between gap-2">
+        <!-- Bal oldal: Logó és évváltó -->
+        <div class="flex items-center gap-2 sm:gap-4 min-w-0">
+          <div class="flex items-center gap-2 shrink-0">
+            <div class="w-9 h-9 rounded-xl bg-slate-900 text-white flex items-center justify-center shadow-sm">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <rect x="3" y="4" width="18" height="18" rx="3" />
+                <path d="M16 2v4M8 2v4M3 10h18" />
+              </svg>
+            </div>
+            <span class="font-bold text-slate-900 tracking-tight hidden sm:inline">Csuszi &amp; Szabi</span>
+          </div>
+
+          <!-- Év váltó -->
+          <div class="flex items-center bg-slate-100 rounded-xl p-0.5 border border-slate-200/80">
+            <button id="prev-year-btn" type="button" title="Előző év" class="p-1.5 rounded-lg hover:bg-white text-slate-600 hover:text-slate-900 transition">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg>
+            </button>
+            <span id="header-year-label" class="px-2.5 text-sm font-bold text-slate-800 tabular-nums">2026</span>
+            <button id="next-year-btn" type="button" title="Következő év" class="p-1.5 rounded-lg hover:bg-white text-slate-600 hover:text-slate-900 transition">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></svg>
+            </button>
+          </div>
+        </div>
+
+        <!-- Jobb oldal: Felhasználó chip, beállítások, (rejtett admin) áthelyezések, kilépés -->
+        <div class="flex items-center gap-1.5 sm:gap-2">
+          <div id="current-user-chip" class="hidden md:flex items-center gap-2 px-3 py-1.5 rounded-full bg-slate-100 border border-slate-200 text-xs font-semibold text-slate-800">
+            <span id="current-user-dot" class="w-2.5 h-2.5 rounded-full"></span>
+            <span id="current-user-name">-</span>
+          </div>
+
+          <!-- Munkanap-áthelyezések gomb (KIZÁRÓLAG adminnak jelenik meg!) -->
+          <button id="open-calendar-settings-btn" type="button" title="Munkanap-áthelyezések és pihenőnapok"
+            class="hidden p-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path d="M12 8v4l3 3" /><circle cx="12" cy="12" r="9" />
+            </svg>
+          </button>
+
+          <button id="open-profile-btn" type="button" title="Profil és szín beállítások"
+            class="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <circle cx="12" cy="8" r="4" /><path d="M4 20c0-4 3.6-6 8-6s8 2 8 6" />
+            </svg>
+          </button>
+
+          <button id="logout-btn" type="button" title="Kilépés"
+            class="p-2 rounded-xl bg-slate-100 hover:bg-rose-50 hover:text-rose-700 text-slate-700 border border-slate-200 transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9" />
+            </svg>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Fő tartalom -->
+    <main class="max-w-7xl w-full mx-auto px-3 sm:px-6 py-4 sm:py-6 flex-1 space-y-5">
+
+      <!-- 1. ÁTTEKINTŐ SÁV: Felhasználó-választó + Szabi (4 kártya) + Csuszi (4 kártya) -->
+      <section class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-4 sm:p-5 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="text-sm font-bold text-slate-900">Éves áttekintés (<span id="overview-year-label">2026</span>)</h2>
+            <p class="text-xs text-slate-500">Válassz felhasználót az összesítés megtekintéséhez</p>
+          </div>
+          <!-- Gyors felhasználó-választó fülek -->
+          <div id="user-overview-tabs" class="flex flex-wrap gap-2"></div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <!-- SZABADSÁG (4 kártya + külön betegszabi jelzés) -->
+          <div class="bg-slate-50/80 rounded-xl p-3.5 border border-slate-200/70">
+            <div class="flex items-center justify-between mb-2.5">
+              <span class="text-xs font-bold uppercase tracking-wider text-slate-600">Szabadság</span>
+              <span id="stat-sick-badge" class="text-[11px] font-medium text-slate-600 bg-white border border-slate-200 px-2 py-0.5 rounded-full">
+                Betegszabi: 0 nap
+              </span>
+            </div>
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+              <div class="bg-white rounded-xl p-3 border border-slate-200/80">
+                <div class="text-[11px] font-medium text-slate-500">Éves keret</div>
+                <div id="stat-vac-total" class="text-lg font-extrabold text-slate-900 mt-0.5 tabular-nums">0 nap</div>
+              </div>
+              <div class="bg-white rounded-xl p-3 border border-slate-200/80">
+                <div class="text-[11px] font-medium text-slate-500">Kivett</div>
+                <div id="stat-vac-used" class="text-lg font-extrabold text-slate-900 mt-0.5 tabular-nums">0 nap</div>
+              </div>
+              <div class="bg-white rounded-xl p-3 border border-slate-200/80">
+                <div class="text-[11px] font-medium text-slate-500">Tervezett</div>
+                <div id="stat-vac-planned" class="text-lg font-extrabold text-amber-700 mt-0.5 tabular-nums">0 nap</div>
+              </div>
+              <div class="bg-white rounded-xl p-3 border border-emerald-200 bg-emerald-50/40">
+                <div class="text-[11px] font-medium text-emerald-700">Fennmaradó</div>
+                <div id="stat-vac-remaining" class="text-lg font-extrabold text-emerald-800 mt-0.5 tabular-nums">0 nap</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- CSUSZI (4 kártya — nincs 5. összesítő sor!) -->
+          <div class="bg-slate-50/80 rounded-xl p-3.5 border border-slate-200/70">
+            <div class="flex items-center justify-between mb-2.5">
+              <span class="text-xs font-bold uppercase tracking-wider text-slate-600">Csuszi</span>
+              <span class="text-[11px] text-slate-500">H–Cs: +30 perc/nap (P: 0)</span>
+            </div>
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+              <div id="card-csuszi-available" class="bg-white rounded-xl p-3 border border-blue-200 bg-blue-50/40">
+                <div class="text-[11px] font-medium text-blue-700">Szabadon kivehető</div>
+                <div id="stat-csuszi-available-min" class="text-base font-extrabold text-blue-900 mt-0.5 tabular-nums">0 perc</div>
+                <div id="stat-csuszi-available-hm" class="text-[11px] font-semibold text-blue-700/80 tabular-nums">0 óra 0 perc</div>
+              </div>
+              <div class="bg-white rounded-xl p-3 border border-slate-200/80">
+                <div class="text-[11px] font-medium text-slate-500">Kivett</div>
+                <div id="stat-csuszi-used-min" class="text-base font-extrabold text-slate-900 mt-0.5 tabular-nums">0 perc</div>
+                <div id="stat-csuszi-used-hm" class="text-[11px] font-medium text-slate-500 tabular-nums">0 óra 0 perc</div>
+              </div>
+              <div class="bg-white rounded-xl p-3 border border-slate-200/80">
+                <div class="text-[11px] font-medium text-slate-500">Tervezett</div>
+                <div id="stat-csuszi-planned-min" class="text-base font-extrabold text-amber-700 mt-0.5 tabular-nums">0 perc</div>
+                <div id="stat-csuszi-planned-hm" class="text-[11px] font-medium text-amber-600/80 tabular-nums">0 óra 0 perc</div>
+              </div>
+              <div class="bg-white rounded-xl p-3 border border-slate-200/80">
+                <div class="text-[11px] font-medium text-slate-500">Még megszerezhető</div>
+                <div id="stat-csuszi-future-min" class="text-base font-extrabold text-slate-800 mt-0.5 tabular-nums">0 perc</div>
+                <div id="stat-csuszi-future-hm" class="text-[11px] font-medium text-slate-500 tabular-nums">0 óra 0 perc</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. NAPTÁR ÉS LISTA VEZÉRLŐK -->
+      <section class="bg-white rounded-2xl shadow-sm border border-slate-200/80 overflow-hidden">
+        <div class="px-4 sm:px-5 py-3.5 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
+          <div class="flex items-center gap-2">
+            <button id="prev-month-btn" type="button" class="p-2 rounded-xl border border-slate-200 hover:bg-slate-100 text-slate-700 transition">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg>
+            </button>
+            <h3 id="calendar-month-label" class="text-base sm:text-lg font-bold text-slate-900 min-w-[155px] text-center">December 2026</h3>
+            <button id="next-month-btn" type="button" class="p-2 rounded-xl border border-slate-200 hover:bg-slate-100 text-slate-700 transition">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></svg>
+            </button>
+            <button id="today-btn" type="button" class="ml-1 px-3 py-1.5 text-xs font-semibold rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 transition">
+              Ma
+            </button>
+          </div>
+
+          <!-- Nézet kapcsoló: Naptár / Lista -->
+          <div class="flex bg-slate-100 p-1 rounded-xl border border-slate-200/80">
+            <button id="view-calendar-btn" type="button" class="px-3 py-1.5 text-xs font-semibold rounded-lg bg-white text-slate-900 shadow-sm transition">
+              Naptár
+            </button>
+            <button id="view-list-btn" type="button" class="px-3 py-1.5 text-xs font-semibold rounded-lg text-slate-600 hover:text-slate-900 transition">
+              Lista
+            </button>
+          </div>
+        </div>
+
+        <!-- Havi naptár rács -->
+        <div id="calendar-view-container">
+          <div class="grid grid-cols-7 border-b border-slate-200 bg-slate-50 text-center text-[11px] sm:text-xs font-bold text-slate-500 uppercase tracking-wider">
+            <div class="py-2">Hét</div>
+            <div class="py-2">Ked</div>
+            <div class="py-2">Sze</div>
+            <div class="py-2">Csü</div>
+            <div class="py-2">Pén</div>
+            <div class="py-2 text-rose-500">Szo</div>
+            <div class="py-2 text-rose-500">Vas</div>
+          </div>
+          <div id="calendar-grid" class="grid grid-cols-7 divide-x divide-y divide-slate-200/80"></div>
+        </div>
+
+        <!-- Lista nézet -->
+        <div id="list-view-container" class="hidden p-4 sm:p-5 space-y-3">
+          <div class="flex items-center justify-between">
+            <h4 class="text-sm font-bold text-slate-800">Bejegyzések listája (<span id="list-year-label">2026</span>)</h4>
+            <span class="text-xs text-slate-500">Kattints bármelyik sorra a szerkesztéshez</span>
+          </div>
+          <div id="entries-list" class="space-y-2"></div>
+        </div>
+
+        <!-- Jelmagyarázat -->
+        <div class="px-4 sm:px-5 py-3 bg-slate-50 border-t border-slate-200 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-slate-600">
+          <div id="legend-users" class="flex flex-wrap items-center gap-3"></div>
+          <div class="h-3 w-px bg-slate-300 hidden sm:block"></div>
+          <div class="flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-rose-100 border border-rose-300 inline-block"></span> Ünnepnap / Pihenőnap</div>
+          <div class="flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-indigo-100 border border-indigo-300 inline-block"></span> Áthelyezett szombat</div>
+          <div class="flex items-center gap-1.5">
+            <span class="inline-flex items-center justify-center w-4 h-4 rounded-full bg-amber-400 text-amber-950 font-black text-[10px]">!</span>
+            Időbeli ütközés
+          </div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- NAPI BEJEGYZÉS SZERKESZTŐ MODAL                                       -->
+  <!-- ===================================================================== -->
+  <div id="day-modal" class="hidden fixed inset-0 z-40 modal-backdrop flex items-center justify-center p-3 sm:p-4">
+    <div class="bg-white rounded-2xl shadow-xl border border-slate-200 w-full max-w-lg max-h-[90vh] flex flex-col overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-200 flex items-start justify-between gap-3">
+        <div>
+          <h3 id="day-modal-title" class="text-base font-bold text-slate-900">2026. december 29.</h3>
+          <p id="day-modal-subtitle" class="text-xs text-slate-500 mt-0.5">Kedd • 8 óra / 480 perc • +30 perc csuszi jár</p>
+        </div>
+        <button id="close-day-modal-btn" type="button" class="p-1.5 rounded-lg hover:bg-slate-100 text-slate-500 transition">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <div class="p-5 overflow-y-auto space-y-5">
+        <!-- Adott nap meglévő bejegyzései -->
+        <div>
+          <h4 class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">Bejegyzések ezen a napon</h4>
+          <div id="day-modal-entries" class="space-y-2"></div>
+        </div>
+
+        <!-- Űrlap (ha a felhasználó jogosult szerkeszteni) -->
+        <div id="day-modal-form-wrapper" class="pt-4 border-t border-slate-200 space-y-3.5">
+          <div class="flex items-center justify-between">
+            <h4 id="day-form-heading" class="text-sm font-bold text-slate-900">Bejegyzés rögzítése / módosítása</h4>
+            <button id="day-form-delete-btn" type="button" class="hidden text-xs font-semibold text-rose-600 hover:text-rose-800 px-2 py-1 rounded-lg hover:bg-rose-50 transition">
+              Bejegyzés törlése
+            </button>
+          </div>
+
+          <!-- Diszkrét felhasználó-választó (csak adminnak jelenik meg!) -->
+          <div id="admin-target-user-wrapper" class="hidden">
+            <label class="block text-xs font-semibold text-slate-700 mb-1" for="entry-target-user">Felhasználó</label>
+            <select id="entry-target-user" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"></select>
+          </div>
+
+          <!-- Bejegyzés típusa -->
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1.5">Típus</label>
+            <div class="grid grid-cols-3 gap-2">
+              <button type="button" data-entry-type="csuszi" class="entry-type-btn py-2 px-2 rounded-xl border text-xs font-semibold transition">
+                Csuszi
+              </button>
+              <button type="button" data-entry-type="vacation" class="entry-type-btn py-2 px-2 rounded-xl border text-xs font-semibold transition">
+                Szabadság
+              </button>
+              <button type="button" data-entry-type="sick" class="entry-type-btn py-2 px-2 rounded-xl border text-xs font-semibold transition">
+                Betegszabi
+              </button>
+            </div>
+          </div>
+
+          <!-- Csuszi beállítások -->
+          <div id="csuszi-options" class="space-y-3 bg-slate-50 p-3.5 rounded-xl border border-slate-200/80">
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1.5">Mikor veszi ki?</label>
+              <div class="grid grid-cols-3 gap-2">
+                <button type="button" data-csuszi-mode="start" class="csuszi-mode-btn py-2 px-2 rounded-lg border text-xs font-semibold transition">
+                  Nap elején
+                </button>
+                <button type="button" data-csuszi-mode="end" class="csuszi-mode-btn py-2 px-2 rounded-lg border text-xs font-semibold transition">
+                  Nap végén
+                </button>
+                <button type="button" data-csuszi-mode="full" class="csuszi-mode-btn py-2 px-2 rounded-lg border text-xs font-semibold transition">
+                  Teljes nap
+                </button>
+              </div>
+            </div>
+
+            <div id="csuszi-minutes-wrapper">
+              <label class="block text-xs font-semibold text-slate-700 mb-1" for="csuszi-minutes-select">Időtartam (30 perces lépésköz)</label>
+              <select id="csuszi-minutes-select" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"></select>
+            </div>
+          </div>
+
+          <!-- Megjegyzés -->
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1" for="entry-note">Megjegyzés (opcionális)</label>
+            <input id="entry-note" type="text" maxlength="80" placeholder="pl. orvos, ügyintézés..."
+              class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          </div>
+
+          <div class="flex items-center justify-end gap-2 pt-2">
+            <button id="day-form-cancel-btn" type="button" class="px-4 py-2 rounded-xl border border-slate-200 text-sm font-semibold text-slate-700 hover:bg-slate-50 transition">
+              Mégse
+            </button>
+            <button id="day-form-save-btn" type="button" class="px-5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold shadow-sm transition">
+              Mentés
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MEGERŐSÍTŐ / FIGYELMEZTETŐ MODAL (Ütközés és/vagy éves mínusz)        -->
+  <!-- ===================================================================== -->
+  <div id="warning-modal" class="hidden fixed inset-0 z-50 modal-backdrop flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl border border-amber-200 w-full max-w-md overflow-hidden">
+      <div class="bg-amber-50 px-5 py-4 border-b border-amber-200 flex items-center gap-3">
+        <div class="w-9 h-9 rounded-full bg-amber-400 text-amber-950 flex items-center justify-center shrink-0 font-extrabold text-lg">!</div>
+        <h3 class="text-base font-bold text-amber-950">Figyelmeztetés mentés előtt</h3>
+      </div>
+      <div id="warning-modal-body" class="p-5 space-y-3 text-sm text-slate-700"></div>
+      <div class="px-5 py-3.5 bg-slate-50 border-t border-slate-200 flex justify-end gap-2">
+        <button id="warning-cancel-btn" type="button" class="px-4 py-2 rounded-xl border border-slate-300 bg-white text-sm font-semibold text-slate-700 hover:bg-slate-100 transition">
+          Mégse
+        </button>
+        <button id="warning-confirm-btn" type="button" class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-amber-950 text-sm font-bold shadow-sm transition">
+          Igen, mentés
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- PROFIL ÉS SZÍN BEÁLLÍTÁSOK MODAL                                      -->
+  <!-- ===================================================================== -->
+  <div id="profile-modal" class="hidden fixed inset-0 z-40 modal-backdrop flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-xl border border-slate-200 w-full max-w-md overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
+        <h3 class="text-base font-bold text-slate-900">Profil és beállítások</h3>
+        <button id="close-profile-modal-btn" type="button" class="p-1.5 rounded-lg hover:bg-slate-100 text-slate-500">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <div class="p-5 space-y-4">
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1" for="profile-displayname">Megjelenítendő név</label>
+          <input id="profile-displayname" type="text" maxlength="24"
+            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1" for="profile-annual-leave">Éves szabadságkeret (<span id="profile-year-label"></span>)</label>
+          <input id="profile-annual-leave" type="number" min="0" max="60"
+            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1.5">Saját szín</label>
+          <div id="profile-color-picker" class="grid grid-cols-3 gap-2"></div>
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button id="cancel-profile-btn" type="button" class="px-4 py-2 rounded-xl border border-slate-200 text-sm font-semibold text-slate-700 hover:bg-slate-50">
+            Mégse
+          </button>
+          <button id="save-profile-btn" type="button" class="px-5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold shadow-sm">
+            Mentés
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MUNKANAP-ÁTHELYEZÉSEK MODAL (CSAK ADMINNAK)                           -->
+  <!-- ===================================================================== -->
+  <div id="calendar-settings-modal" class="hidden fixed inset-0 z-40 modal-backdrop flex items-center justify-center p-3 sm:p-4">
+    <div class="bg-white rounded-2xl shadow-xl border border-slate-200 w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
+        <div>
+          <h3 class="text-base font-bold text-slate-900">Munkanap-áthelyezések és extra pihenőnapok</h3>
+          <p class="text-xs text-slate-500 mt-0.5">Az adott évi hivatalos munkanap-áthelyezéseket (NGM rendelet / Magyar Közlöny alapján) itt tudod felvenni és ellenőrizni.</p>
+        </div>
+        <button id="close-cal-settings-btn" type="button" class="p-1.5 rounded-lg hover:bg-slate-100 text-slate-500">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <div class="p-5 overflow-y-auto space-y-6">
+        <!-- Extra pihenőnapok -->
+        <div class="space-y-2.5">
+          <h4 class="text-xs font-bold uppercase tracking-wider text-slate-600">Extra pihenőnapok (pl. dec. 24., áthelyezett péntek)</h4>
+          <div class="flex flex-wrap gap-2">
+            <input id="extra-rest-date-input" type="date" class="px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+            <button id="add-extra-rest-btn" type="button" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-semibold">
+              Hozzáadás
+            </button>
+          </div>
+          <div id="extra-rest-list" class="flex flex-wrap gap-2"></div>
+        </div>
+
+        <!-- Áthelyezett munkanapok (szombatok) -->
+        <div class="space-y-3 pt-4 border-t border-slate-200">
+          <h4 class="text-xs font-bold uppercase tracking-wider text-slate-600">Áthelyezett munkanapok (ledolgozós szombatok)</h4>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 bg-slate-50 p-3.5 rounded-xl border border-slate-200">
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-600 mb-1">Dátum</label>
+              <input id="reloc-date-input" type="date" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-600 mb-1">Melyik napot dolgozzuk le?</label>
+              <select id="reloc-weekday-select" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white">
+                <option value="1">Hétfő (10 óra, +30 perc csuszi)</option>
+                <option value="2">Kedd (8 óra, +30 perc csuszi)</option>
+                <option value="3">Szerda (8 óra, +30 perc csuszi)</option>
+                <option value="4">Csütörtök (7 óra, +30 perc csuszi)</option>
+                <option value="5" selected>Péntek (6 óra, 0 perc csuszi)</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-600 mb-1">Egyedi perc (opcionális felülírás)</label>
+              <input id="reloc-custom-min" type="number" min="0" max="720" step="30" placeholder="Üresen hagyva örököl"
+                class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-600 mb-1">Jár +30 perc csuszi? (opcionális)</label>
+              <select id="reloc-custom-csuszi" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white">
+                <option value="inherit">Örökölje a ledolgozott napét</option>
+                <option value="true">Igen (+30 perc)</option>
+                <option value="false">Nem (0 perc)</option>
+              </select>
+            </div>
+            <div class="sm:col-span-2 flex gap-2">
+              <input id="reloc-note-input" type="text" placeholder="Megjegyzés (pl. Dec. 24 ledolgozása)"
+                class="flex-1 px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white" />
+              <button id="add-reloc-btn" type="button" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold shrink-0">
+                Mentés
+              </button>
+            </div>
+          </div>
+          <div id="reloc-list" class="space-y-2"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- ALKALMAZÁS LOGIKA (ES Module + Firebase 11)                           -->
+  <!-- ===================================================================== -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import {
+      getAuth,
+      signInWithEmailAndPassword,
+      createUserWithEmailAndPassword,
+      signOut,
+      onAuthStateChanged
+    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import {
+      getFirestore,
+      doc,
+      getDoc,
+      setDoc,
+      updateDoc,
+      deleteDoc,
+      onSnapshot,
+      collection
+    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    // =========================================================================
+    // 1. FIREBASE KONFIGURÁCIÓ ÉS REJTETT ADMIN UID
+    // Cseréld le a saját Firebase projekted adataira (Project Settings -> General)
+    // =========================================================================
+    const FIREBASE_CONFIG = {
+  apiKey: "AIzaSyDjnEEe1lMcLTrhKRVyvnfxWa2omNylupU",
+  authDomain: "csuszi-naptar.firebaseapp.com",
+  projectId: "csuszi-naptar",
+  storageBucket: "csuszi-naptar.firebasestorage.app",
+  messagingSenderId: "306431419243",
+  appId: "1:306431419243:web:fa817d73bd3ad94050a22e"
+
+    };
+
+    // Ha megadod ide a saját Firebase Auth UID-dat, akkor fixen te leszel az admin.
+    // Ha üresen hagyod (""), az ELSŐ regisztrált fiók UID-ja kerül a config/app dokumentumba.
+    const ADMIN_UID = "";
+
+    const app = initializeApp(FIREBASE_CONFIG);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+
+    // =========================================================================
+    // 2. KONSTANSOK ÉS SEGÉDFÜGGVÉNYEK (NINCS UTC CSÚSZÁS!)
+    // =========================================================================
+    const COLOR_PALETTE = [
+      { id: "blue", name: "Kobaltkék", hex: "#2563EB", soft: "#DBEAFE", text: "#1E40AF" },
+      { id: "emerald", name: "Smaragdzöld", hex: "#059669", soft: "#D1FAE5", text: "#065F46" },
+      { id: "amber", name: "Borostyán", hex: "#D97706", soft: "#FEF3C7", text: "#92400E" },
+      { id: "purple", name: "Lila", hex: "#7C3AED", soft: "#EDE9FE", text: "#5B21B6" },
+      { id: "rose", name: "Korallvörös", hex: "#E11D48", soft: "#FFE4E6", text: "#9F1239" },
+      { id: "teal", name: "Türkiz", hex: "#0D9488", soft: "#CCFBF1", text: "#115E59" }
+    ];
+
+    const MONTH_NAMES = [
+      "Január", "Február", "Március", "Április", "Május", "Június",
+      "Július", "Augusztus", "Szeptember", "Október", "November", "December"
+    ];
+
+    const WEEKDAY_NAMES = ["Vasárnap", "Hétfő", "Kedd", "Szerda", "Csütörtök", "Péntek", "Szombat"];
+
+    // Alapértelmezett munkanap-hossz percekben (0=Vas, 1=Hét, ..., 6=Szo)
+    const DEFAULT_WORK_MINUTES = {
+      0: 0,
+      1: 600, // Hétfő: 10 óra
+      2: 480, // Kedd: 8 óra
+      3: 480, // Szerda: 8 óra
+      4: 420, // Csütörtök: 7 óra
+      5: 360, // Péntek: 6 óra
+      6: 0
+    };
+
+    const FIXED_HOLIDAYS = {
+      "01-01": "Újév",
+      "03-15": "Nemzeti ünnep",
+      "05-01": "Munka ünnepe",
+      "08-20": "Államalapítás",
+      "10-23": "Nemzeti ünnep",
+      "11-01": "Mindenszentek",
+      "12-25": "Karácsony",
+      "12-26": "Karácsony"
+    };
+
+    /** Szigorúan helyi YYYY-MM-DD parse (UTC eltolódás nélkül) */
+    function parseLocalDate(ymd) {
+      const [y, m, d] = ymd.split("-").map(Number);
+      return new Date(y, m - 1, d);
+    }
+
+    /** Date -> YYYY-MM-DD helyi időzónában (soha nem .toISOString()!) */
+    function formatYMD(date) {
+      const y = date.getFullYear();
+      const m = String(date.getMonth() + 1).padStart(2, "0");
+      const d = String(date.getDate()).padStart(2, "0");
+      return `${y}-${m}-${d}`;
+    }
+
+    function getTodayYMD() {
+      return formatYMD(new Date());
+    }
+
+    function getDayOfWeek(ymd) {
+      return parseLocalDate(ymd).getDay();
+    }
+
+    function addDays(ymd, days) {
+      const dt = parseLocalDate(ymd);
+      dt.setDate(dt.getDate() + days);
+      return formatYMD(dt);
+    }
+
+    /** Percek formázása "X óra Y perc" alakban */
+    function formatMinutesToHM(totalMinutes) {
+      const sign = totalMinutes < 0 ? "-" : "";
+      const abs = Math.abs(Math.round(totalMinutes));
+      const h = Math.floor(abs / 60);
+      const m = abs % 60;
+      return `${sign}${h} óra ${m} perc`;
+    }
+
+    /** Rövid perc kijelzés naptár chipre */
+    function formatShortHours(mins) {
+      const h = mins / 60;
+      return Number.isInteger(h) ? `${h}ó` : `${h.toFixed(1).replace(".", ",")}ó`;
+    }
+
+    /** Felhasználónév átalakítása belső e-mail címre (ékezetmentesítés) */
+    function usernameToEmail(username) {
+      const clean = username
+        .trim()
+        .toLowerCase()
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .replace(/[^a-z0-9._-]/g, "");
+      return `${clean}@csuszi.local`;
+    }
+
+    /** Gauss/Meeus algoritmus Húsvétvasárnap kiszámítására */
+    function getEasterSunday(year) {
+      const a = year % 19;
+      const b = Math.floor(year / 100);
+      const c = year % 100;
+      const d = Math.floor(b / 4);
+      const e = b % 4;
+      const f = Math.floor((b + 8) / 25);
+      const g = Math.floor((b - f + 1) / 3);
+      const h = (19 * a + b - d - g + 15) % 30;
+      const i = Math.floor(c / 4);
+      const k = c % 4;
+      const l = (32 + 2 * e + 2 * i - h - k) % 7;
+      const m = Math.floor((a + 11 * h + 22 * l) / 451);
+      const month = Math.floor((h + l - 7 * m + 114) / 31);
+      const day = ((h + l - 7 * m + 114) % 31) + 1;
+      return `${year}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+    }
+
+    /** Adott év összes magyar ünnepnapja */
+    function getHolidaysForYear(year) {
+      const map = {};
+      for (const [md, name] of Object.entries(FIXED_HOLIDAYS)) {
+        map[`${year}-${md}`] = name;
+      }
+      const easter = getEasterSunday(year);
+      map[addDays(easter, -2)] = "Nagypéntek";
+      map[addDays(easter, 1)] = "Húsvéthétfő";
+      map[addDays(easter, 50)] = "Pünkösdhétfő";
+      return map;
+    }
+
+    function getColorObj(hex) {
+      return COLOR_PALETTE.find(c => c.hex.toLowerCase() === (hex || "").toLowerCase()) || COLOR_PALETTE[0];
+    }
+
+    function showToast(message, type = "info") {
+      const container = document.getElementById("toast-container");
+      const el = document.createElement("div");
+      const styles = {
+        info: "bg-slate-900 text-white border-slate-800",
+        success: "bg-emerald-600 text-white border-emerald-700",
+        error: "bg-rose-600 text-white border-rose-700",
+        warning: "bg-amber-500 text-amber-950 border-amber-600"
+      };
+      el.className = `pointer-events-auto px-4 py-3 rounded-xl shadow-lg border text-sm font-medium transition-all duration-200 ${styles[type] || styles.info}`;
+      el.textContent = message;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = "0";
+        el.style.transform = "translateY(-6px)";
+        setTimeout(() => el.remove(), 220);
+      }, 3800);
+    }
+
+    // =========================================================================
+    // 3. ALKALMAZÁS ÁLLAPOT (STATE)
+    // =========================================================================
+    const todayInit = parseLocalDate(getTodayYMD());
+    const state = {
+      currentUser: null,
+      adminUid: ADMIN_UID || null,
+      users: [],            // [{ uid, displayName, username, color, annualLeaveByYear }]
+      entries: [],          // [{ id, year, date, uid, type, mode, minutes, note }]
+      calendarSettings: {
+        extraRestDays: [],
+        relocatedWorkdays: []
+      },
+      selectedYear: todayInit.getFullYear(),
+      selectedMonth: todayInit.getMonth(), // 0..11
+      overviewUid: null,
+      viewMode: "calendar", // "calendar" | "list"
+      authMode: "login",    // "login" | "register"
+      registerSelectedColor: COLOR_PALETTE[0].hex,
+      profileSelectedColor: COLOR_PALETTE[0].hex,
+      // Napi modal állapot
+      activeDate: null,
+      formType: "csuszi",
+      formCsusziMode: "end",
+      pendingSavePayload: null,
+      unsubscribers: []
+    };
+
+    function isCurrentUserAdmin() {
+      if (!state.currentUser) return false;
+      const effectiveAdmin = ADMIN_UID || state.adminUid;
+      return Boolean(effectiveAdmin && state.currentUser.uid === effectiveAdmin);
+    }
+
+    function getUserByUid(uid) {
+      return state.users.find(u => u.uid === uid) || null;
+    }
+
+    function getAnnualLeave(user, year) {
+      if (!user || !user.annualLeaveByYear) return 20;
+      const val = user.annualLeaveByYear[String(year)];
+      return typeof val === "number" ? val : 20;
+    }
+
+    /** Egy adott nap munkanap-tulajdonságainak meghatározása */
+    function getDayInfo(ymd) {
+      const year = Number(ymd.slice(0, 4));
+      const holidays = getHolidaysForYear(year);
+      const holidayName = holidays[ymd] || null;
+      const extraRest = (state.calendarSettings.extraRestDays || []).includes(ymd);
+      const reloc = (state.calendarSettings.relocatedWorkdays || []).find(r => r.date === ymd);
+      const dow = getDayOfWeek(ymd);
+
+      // 1. Áthelyezett munkanap (szombat felülírás)
+      if (reloc) {
+        const srcDay = Number(reloc.sourceWeekday) || 5;
+        const minutes = (reloc.customMinutes !== null && reloc.customMinutes !== undefined && reloc.customMinutes !== "")
+          ? Number(reloc.customMinutes)
+          : DEFAULT_WORK_MINUTES[srcDay];
+        const grantsCsuszi = (typeof reloc.customGrantsCsuszi === "boolean")
+          ? reloc.customGrantsCsuszi
+          : (srcDay >= 1 && srcDay <= 4);
+        return {
+          isWorkday: minutes > 0,
+          dailyMinutes: minutes,
+          grantsCsuszi,
+          badge: "Áthelyezett",
+          reason: reloc.note || `Ledolgozott ${WEEKDAY_NAMES[srcDay].toLowerCase()}`,
+          isHoliday: false,
+          isRelocated: true,
+          isExtraRest: false,
+          isWeekend: dow === 0 || dow === 6
+        };
+      }
+
+      // 2. Ünnepnap vagy extra pihenőnap
+      if (holidayName || extraRest) {
+        return {
+          isWorkday: false,
+          dailyMinutes: 0,
+          grantsCsuszi: false,
+          badge: holidayName || "Pihenőnap",
+          reason: holidayName || "Extra pihenőnap",
+          isHoliday: Boolean(holidayName),
+          isRelocated: false,
+          isExtraRest: extraRest,
+          isWeekend: dow === 0 || dow === 6
+        };
+      }
+
+      // 3. Normál hétköznap / hétvége
+      const mins = DEFAULT_WORK_MINUTES[dow] || 0;
+      const isWorkday = mins > 0;
+      return {
+        isWorkday,
+        dailyMinutes: mins,
+        grantsCsuszi: dow >= 1 && dow <= 4,
+        badge: null,
+        reason: WEEKDAY_NAMES[dow],
+        isHoliday: false,
+        isRelocated: false,
+        isExtraRest: false,
+        isWeekend: dow === 0 || dow === 6
+      };
+    }
+
+    // =========================================================================
+    // 4. ÜZLETI LOGIKA: DINAMIKUS EGYENLEGSZÁMÍTÁS & ÜTKÖZÉSVIZSGÁLAT
+    // =========================================================================
+    function computeUserStats(uid, year, overrideEntries = null) {
+      const today = getTodayYMD();
+      const user = getUserByUid(uid);
+      const annualLeave = getAnnualLeave(user, year);
+      const entriesSource = overrideEntries || state.entries;
+      const userEntries = entriesSource.filter(e => e.uid === uid && e.date.startsWith(`${year}-`));
+
+      const entryByDate = {};
+      for (const e of userEntries) {
+        entryByDate[e.date] = e;
+      }
+
+      let earnedToToday = 0;
+      let futureEarnable = 0;
+      let csusziUsed = 0;
+      let csusziPlanned = 0;
+      let vacUsed = 0;
+      let vacPlanned = 0;
+      let sickDays = 0;
+
+      // Végigmegyünk az év összes napján (helyi dátummal)
+      let cursor = `${year}-01-01`;
+      const end = `${year}-12-31`;
+      while (cursor <= end) {
+        const info = getDayInfo(cursor);
+        const entry = entryByDate[cursor];
+        const isPastOrToday = cursor <= today;
+
+        if (entry) {
+          if (entry.type === "vacation") {
+            if (isPastOrToday) vacUsed++;
+            else vacPlanned++;
+          } else if (entry.type === "sick") {
+            sickDays++;
+          } else if (entry.type === "csuszi") {
+            const mins = entry.mode === "full" ? info.dailyMinutes : (Number(entry.minutes) || 0);
+            if (isPastOrToday) csusziUsed += mins;
+            else csusziPlanned += mins;
+          }
+        } else if (info.isWorkday && info.grantsCsuszi) {
+          // Tiszta (bejegyzés nélküli) H–Cs vagy csuszi-jogosult áthelyezett szombat
+          if (isPastOrToday) earnedToToday += 30;
+          else futureEarnable += 30;
+        }
+
+        cursor = addDays(cursor, 1);
+      }
+
+      return {
+        annualLeave,
+        vacUsed,
+        vacPlanned,
+        vacRemaining: annualLeave - vacUsed - vacPlanned,
+        sickDays,
+        earnedToToday,
+        csusziUsed,
+        csusziPlanned,
+        csusziAvailable: earnedToToday - csusziUsed - csusziPlanned,
+        futureEarnable
+      };
+    }
+
+    /** Bejegyzés [start, end] perc-intervalluma az adott napon */
+    function getEntryInterval(entry, dailyMinutes) {
+      if (!dailyMinutes || dailyMinutes <= 0) return { start: 0, end: 0 };
+      if (entry.type === "vacation" || entry.type === "sick" || entry.mode === "full") {
+        return { start: 0, end: dailyMinutes };
+      }
+      const mins = Math.min(dailyMinutes, Math.max(0, Number(entry.minutes) || 0));
+      if (entry.mode === "start") {
+        return { start: 0, end: mins };
+      }
+      return { start: dailyMinutes - mins, end: dailyMinutes };
+    }
+
+    function describeEntryShort(entry) {
+      if (entry.type === "vacation") return "szabadság";
+      if (entry.type === "sick") return "betegszabi";
+      if (entry.mode === "full") return "teljes napi csuszi";
+      const modeText = entry.mode === "start" ? "nap elején" : "nap végén";
+      return `${formatMinutesToHM(entry.minutes)} csuszi (${modeText})`;
+    }
+
+    /** Adott nap összes felhasználói párja közötti ütközés ellenőrzése */
+    function hasAnyConflictOnDate(ymd) {
+      const info = getDayInfo(ymd);
+      if (!info.isWorkday) return false;
+      const dayEntries = state.entries.filter(e => e.date === ymd);
+      for (let i = 0; i < dayEntries.length; i++) {
+        for (let j = i + 1; j < dayEntries.length; j++) {
+          const a = getEntryInterval(dayEntries[i], info.dailyMinutes);
+          const b = getEntryInterval(dayEntries[j], info.dailyMinutes);
+          if (Math.max(a.start, b.start) < Math.min(a.end, b.end)) return true;
+        }
+      }
+      return false;
+    }
+
+    /** Egy új/módosított bejegyzés ütközései más felhasználókkal */
+    function findConflictsForCandidate(candidate) {
+      const info = getDayInfo(candidate.date);
+      if (!info.isWorkday) return [];
+      const candInterval = getEntryInterval(candidate, info.dailyMinutes);
+      const others = state.entries.filter(e => e.date === candidate.date && e.uid !== candidate.uid);
+      const conflicts = [];
+      for (const other of others) {
+        const otherInterval = getEntryInterval(other, info.dailyMinutes);
+        if (Math.max(candInterval.start, otherInterval.start) < Math.min(candInterval.end, otherInterval.end)) {
+          const u = getUserByUid(other.uid);
+          conflicts.push({
+            userName: u ? u.displayName : "Másik felhasználó",
+            description: describeEntryShort(other)
+          });
+        }
+      }
+      return conflicts;
+    }
+
+    // =========================================================================
+    // 5. FIRESTORE VALÓS IDEJŰ SZINKRONIZÁCIÓ
+    // =========================================================================
+    function clearSubscriptions() {
+      state.unsubscribers.forEach(unsub => unsub());
+      state.unsubscribers = [];
+    }
+
+    async function ensureConfigAdmin(uid) {
+      try {
+        const cfgRef = doc(db, "config", "app");
+        const snap = await getDoc(cfgRef);
+        if (!snap.exists()) {
+          const initialAdmin = ADMIN_UID || uid;
+          await setDoc(cfgRef, { adminUid: initialAdmin });
+          state.adminUid = initialAdmin;
+        } else {
+          state.adminUid = ADMIN_UID || snap.data().adminUid || null;
+        }
+      } catch (err) {
+        console.error("Config olvasási hiba:", err);
+      }
+    }
+
+    function startRealtimeListeners() {
+      clearSubscriptions();
+
+      // Felhasználók figyelése
+      const unsubUsers = onSnapshot(collection(db, "users"), (snapshot) => {
+        state.users = snapshot.docs.map(d => ({ uid: d.id, ...d.data() }));
+        if (!state.overviewUid && state.currentUser) {
+          state.overviewUid = state.currentUser.uid;
+        }
+        renderAll();
+      }, (err) => {
+        console.error(err);
+        showToast("Hiba a felhasználók betöltésekor.", "error");
+      });
+
+      // Bejegyzések figyelése
+      const unsubEntries = onSnapshot(collection(db, "entries"), (snapshot) => {
+        state.entries = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
+        renderAll();
+      }, (err) => {
+        console.error(err);
+        showToast("Hiba a bejegyzések szinkronizálásakor.", "error");
+      });
+
+      // Naptári áthelyezések figyelése
+      const unsubSettings = onSnapshot(doc(db, "settings", "calendar"), (snap) => {
+        if (snap.exists()) {
+          const data = snap.data();
+          state.calendarSettings = {
+            extraRestDays: Array.isArray(data.extraRestDays) ? data.extraRestDays : [],
+            relocatedWorkdays: Array.isArray(data.relocatedWorkdays) ? data.relocatedWorkdays : []
+          };
+        } else {
+          state.calendarSettings = { extraRestDays: [], relocatedWorkdays: [] };
+        }
+        renderAll();
+      }, (err) => {
+        console.error(err);
+        showToast("Hiba a naptári beállítások betöltésekor.", "error");
+      });
+
+      state.unsubscribers.push(unsubUsers, unsubEntries, unsubSettings);
+    }
+
+    // =========================================================================
+    // 6. SZÍNVÁLASZTÓ RENDERELÉS (Foglalt színek tiltva)
+    // =========================================================================
+    function renderColorPicker(containerId, selectedHex, excludeUid, onSelect) {
+      const container = document.getElementById(containerId);
+      container.innerHTML = "";
+      const takenHexes = new Set(
+        state.users
+          .filter(u => u.uid !== excludeUid)
+          .map(u => (u.color || "").toLowerCase())
+      );
+
+      COLOR_PALETTE.forEach(c => {
+        const isTaken = takenHexes.has(c.hex.toLowerCase());
+        const isSelected = selectedHex.toLowerCase() === c.hex.toLowerCase();
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.disabled = isTaken;
+        btn.className = `flex flex-col items-center justify-center p-2 rounded-xl border text-[11px] font-semibold transition ${
+          isTaken
+            ? "opacity-45 cursor-not-allowed bg-slate-100 border-slate-200"
+            : isSelected
+              ? "border-slate-900 ring-2 ring-slate-900/15 bg-white shadow-sm"
+              : "border-slate-200 hover:border-slate-400 bg-white"
+        }`;
+        btn.innerHTML = `
+          <span class="w-5 h-5 rounded-full mb-1 border border-black/10" style="background:${c.hex}"></span>
+          <span class="truncate max-w-full">${c.name}</span>
+          ${isTaken ? '<span class="text-[9px] text-rose-600 font-bold">Foglalt</span>' : ""}
+        `;
+        if (!isTaken) {
+          btn.addEventListener("click", () => {
+            onSelect(c.hex);
+            renderColorPicker(containerId, c.hex, excludeUid, onSelect);
+          });
+        }
+        container.appendChild(btn);
+      });
+    }
+
+    // =========================================================================
+    // 7. FELÜLET RENDERELÉSE
+    // =========================================================================
+    function renderAll() {
+      if (!state.currentUser) return;
+
+      document.getElementById("header-year-label").textContent = state.selectedYear;
+      document.getElementById("overview-year-label").textContent = state.selectedYear;
+      document.getElementById("list-year-label").textContent = state.selectedYear;
+
+      // Bejelentkezett felhasználó chip
+      const me = getUserByUid(state.currentUser.uid);
+      if (me) {
+        document.getElementById("current-user-dot").style.backgroundColor = me.color;
+        document.getElementById("current-user-name").textContent = me.displayName;
+      }
+
+      // Admin-specifikus ikon (másoknak láthatatlan!)
+      const calSetBtn = document.getElementById("open-calendar-settings-btn");
+      if (isCurrentUserAdmin()) {
+        calSetBtn.classList.remove("hidden");
+      } else {
+        calSetBtn.classList.add("hidden");
+      }
+
+      renderOverview();
+      renderCalendar();
+      renderListView();
+      renderLegend();
+      if (!document.getElementById("calendar-settings-modal").classList.contains("hidden")) {
+        renderCalendarSettingsLists();
+      }
+    }
+
+    function renderOverview() {
+      const tabs = document.getElementById("user-overview-tabs");
+      tabs.innerHTML = "";
+
+      const sortedUsers = [...state.users].sort((a, b) => a.displayName.localeCompare(b.displayName, "hu"));
+      if (!state.overviewUid && sortedUsers.length > 0) {
+        state.overviewUid = sortedUsers[0].uid;
+      }
+
+      sortedUsers.forEach(u => {
+        const active = u.uid === state.overviewUid;
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = `inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-semibold border transition ${
+          active
+            ? "bg-slate-900 text-white border-slate-900 shadow-sm"
+            : "bg-white text-slate-700 border-slate-200 hover:bg-slate-50"
+        }`;
+        btn.innerHTML = `<span class="w-2.5 h-2.5 rounded-full" style="background:${u.color}"></span>${u.displayName}`;
+        btn.addEventListener("click", () => {
+          state.overviewUid = u.uid;
+          renderOverview();
+        });
+        tabs.appendChild(btn);
+      });
+
+      const stats = computeUserStats(state.overviewUid, state.selectedYear);
+
+      // Szabi (4 kártya + betegszabi)
+      document.getElementById("stat-sick-badge").textContent = `Betegszabi: ${stats.sickDays} nap`;
+      document.getElementById("stat-vac-total").textContent = `${stats.annualLeave} nap`;
+      document.getElementById("stat-vac-used").textContent = `${stats.vacUsed} nap`;
+      document.getElementById("stat-vac-planned").textContent = `${stats.vacPlanned} nap`;
+      document.getElementById("stat-vac-remaining").textContent = `${stats.vacRemaining} nap`;
+
+      // Csuszi (4 kártya)
+      const availCard = document.getElementById("card-csuszi-available");
+      const availMinEl = document.getElementById("stat-csuszi-available-min");
+      const availHmEl = document.getElementById("stat-csuszi-available-hm");
+
+      availMinEl.textContent = `${stats.csusziAvailable} perc`;
+      availHmEl.textContent = formatMinutesToHM(stats.csusziAvailable);
+
+      if (stats.csusziAvailable < 0) {
+        availCard.className = "rounded-xl p-3 border border-rose-300 bg-rose-50";
+        availMinEl.className = "text-base font-extrabold text-rose-700 mt-0.5 tabular-nums";
+        availHmEl.className = "text-[11px] font-semibold text-rose-600 tabular-nums";
+      } else {
+        availCard.className = "rounded-xl p-3 border border-blue-200 bg-blue-50/40";
+        availMinEl.className = "text-base font-extrabold text-blue-900 mt-0.5 tabular-nums";
+        availHmEl.className = "text-[11px] font-semibold text-blue-700/80 tabular-nums";
+      }
+
+      document.getElementById("stat-csuszi-used-min").textContent = `${stats.csusziUsed} perc`;
+      document.getElementById("stat-csuszi-used-hm").textContent = formatMinutesToHM(stats.csusziUsed);
+
+      document.getElementById("stat-csuszi-planned-min").textContent = `${stats.csusziPlanned} perc`;
+      document.getElementById("stat-csuszi-planned-hm").textContent = formatMinutesToHM(stats.csusziPlanned);
+
+      document.getElementById("stat-csuszi-future-min").textContent = `${stats.futureEarnable} perc`;
+      document.getElementById("stat-csuszi-future-hm").textContent = formatMinutesToHM(stats.futureEarnable);
+    }
+
+    function renderCalendar() {
+      const y = state.selectedYear;
+      const m = state.selectedMonth;
+      document.getElementById("calendar-month-label").textContent = `${MONTH_NAMES[m]} ${y}`;
+
+      const grid = document.getElementById("calendar-grid");
+      grid.innerHTML = "";
+
+      const firstDay = new Date(y, m, 1);
+      const daysInMonth = new Date(y, m + 1, 0).getDate();
+      // Hétfő legyen a 0. oszlop
+      const startOffset = (firstDay.getDay() + 6) % 7;
+      const todayYmd = getTodayYMD();
+
+      // Üres cellák a hónap előtt
+      for (let i = 0; i < startOffset; i++) {
+        const empty = document.createElement("div");
+        empty.className = "calendar-cell bg-slate-50/60";
+        grid.appendChild(empty);
+      }
+
+      for (let day = 1; day <= daysInMonth; day++) {
+        const ymd = `${y}-${String(m + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+        const info = getDayInfo(ymd);
+        const isToday = ymd === todayYmd;
+        const hasConflict = hasAnyConflictOnDate(ymd);
+        const dayEntries = state.entries.filter(e => e.date === ymd);
+
+        const cell = document.createElement("div");
+        let bgClass = "bg-white hover:bg-slate-50";
+        if (info.isHoliday || info.isExtraRest) bgClass = "bg-rose-50/70 hover:bg-rose-50";
+        else if (info.isRelocated) bgClass = "bg-indigo-50/70 hover:bg-indigo-50";
+        else if (info.isWeekend) bgClass = "bg-slate-50/90 hover:bg-slate-100/80";
+
+        cell.className = `calendar-cell p-1.5 sm:p-2 flex flex-col gap-1 cursor-pointer relative ${bgClass} ${isToday ? "ring-2 ring-inset ring-blue-600" : ""}`;
+
+        // Fejléc: napszám + óra/ünnep + ütközés ikon
+        const topRow = document.createElement("div");
+        topRow.className = "flex items-center justify-between gap-1";
+        topRow.innerHTML = `
+          <span class="inline-flex items-center justify-center w-6 h-6 rounded-full text-xs font-bold ${
+            isToday ? "bg-blue-600 text-white" : info.isHoliday || info.isWeekend ? "text-rose-600" : "text-slate-800"
+          }">${day}</span>
+          <div class="flex items-center gap-1">
+            ${info.isWorkday ? `<span class="text-[10px] font-semibold text-slate-400">${formatShortHours(info.dailyMinutes)}</span>` : ""}
+            ${hasConflict ? `<span title="Időbeli ütközés" class="inline-flex items-center justify-center w-4 h-4 rounded-full bg-amber-400 text-amber-950 font-black text-[10px]">!</span>` : ""}
+          </div>
+        `;
+        cell.appendChild(topRow);
+
+        if (info.badge) {
+          const badge = document.createElement("div");
+          badge.className = `text-[9px] font-bold truncate px-1 py-0.5 rounded ${
+            info.isRelocated ? "bg-indigo-100 text-indigo-800" : "bg-rose-100 text-rose-700"
+          }`;
+          badge.textContent = info.badge;
+          cell.appendChild(badge);
+        }
+
+        // Felhasználók chipjei
+        const chipsWrap = document.createElement("div");
+        chipsWrap.className = "flex flex-col gap-1 mt-0.5";
+        dayEntries.forEach(entry => {
+          const u = getUserByUid(entry.uid);
+          const color = getColorObj(u ? u.color : "#2563EB");
+          let label = "";
+          if (entry.type === "vacation") label = "SZAB";
+          else if (entry.type === "sick") label = "BSZ";
+          else if (entry.mode === "full") label = "Cs Teljes";
+          else {
+            const suffix = entry.mode === "start" ? "(e)" : "(v)";
+            label = `Cs -${formatShortHours(entry.minutes)} ${suffix}`;
+          }
+
+          const chip = document.createElement("div");
+          chip.className = "text-[10px] font-bold px-1.5 py-0.5 rounded-md truncate border";
+          chip.style.backgroundColor = color.soft;
+          chip.style.color = color.text;
+          chip.style.borderColor = `${color.hex}44`;
+          chip.textContent = `${u ? u.displayName.slice(0, 4) : "?"}: ${label}`;
+          chipsWrap.appendChild(chip);
+        });
+        cell.appendChild(chipsWrap);
+
+        cell.addEventListener("click", () => openDayModal(ymd));
+        grid.appendChild(cell);
+      }
+
+      // Kitöltő cellák a sor végére
+      const totalCells = startOffset + daysInMonth;
+      const remainder = totalCells % 7;
+      if (remainder !== 0) {
+        for (let i = 0; i < 7 - remainder; i++) {
+          const empty = document.createElement("div");
+          empty.className = "calendar-cell bg-slate-50/60";
+          grid.appendChild(empty);
+        }
+      }
+    }
+
+    function renderListView() {
+      const container = document.getElementById("entries-list");
+      container.innerHTML = "";
+      const list = state.entries
+        .filter(e => e.date.startsWith(`${state.selectedYear}-`))
+        .sort((a, b) => a.date.localeCompare(b.date));
+
+      if (list.length === 0) {
+        container.innerHTML = `<div class="text-sm text-slate-500 text-center py-8">Ebben az évben még nincs rögzített bejegyzés.</div>`;
+        return;
+      }
+
+      list.forEach(entry => {
+        const u = getUserByUid(entry.uid);
+        const color = getColorObj(u ? u.color : "#2563EB");
+        const row = document.createElement("div");
+        row.className = "flex flex-wrap items-center justify-between gap-2 p-3 rounded-xl border border-slate-200 hover:bg-slate-50 cursor-pointer transition";
+        row.innerHTML = `
+          <div class="flex items-center gap-3">
+            <span class="w-3 h-3 rounded-full shrink-0" style="background:${color.hex}"></span>
+            <div>
+              <div class="text-sm font-bold text-slate-900">${entry.date} • ${u ? u.displayName : "Ismeretlen"}</div>
+              <div class="text-xs text-slate-600">${describeEntryShort(entry)}${entry.note ? ` — ${entry.note}` : ""}</div>
+            </div>
+          </div>
+          ${hasAnyConflictOnDate(entry.date) ? `<span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-900">Ütközés</span>` : ""}
+        `;
+        row.addEventListener("click", () => openDayModal(entry.date));
+        container.appendChild(row);
+      });
+    }
+
+    function renderLegend() {
+      const wrap = document.getElementById("legend-users");
+      wrap.innerHTML = "";
+      state.users.forEach(u => {
+        const item = document.createElement("div");
+        item.className = "flex items-center gap-1.5 font-medium";
+        item.innerHTML = `<span class="w-2.5 h-2.5 rounded-full" style="background:${u.color}"></span>${u.displayName}`;
+        wrap.appendChild(item);
+      });
+    }
+
+    // =========================================================================
+    // 8. NAPI MODAL LOGIKA
+    // =========================================================================
+    function openDayModal(ymd) {
+      state.activeDate = ymd;
+      const dt = parseLocalDate(ymd);
+      const info = getDayInfo(ymd);
+
+      document.getElementById("day-modal-title").textContent = `${dt.getFullYear()}. ${MONTH_NAMES[dt.getMonth()].toLowerCase()} ${dt.getDate()}.`;
+      let subtitle = `${WEEKDAY_NAMES[dt.getDay()]}`;
+      if (info.isWorkday) {
+        subtitle += ` • ${formatMinutesToHM(info.dailyMinutes)} (${info.dailyMinutes} perc) • ${info.grantsCsuszi ? "+30 perc csuszi jár" : "0 perc csuszi"}`;
+      } else {
+        subtitle += ` • ${info.reason} (nem munkanap)`;
+      }
+      document.getElementById("day-modal-subtitle").textContent = subtitle;
+
+      // Meglévő bejegyzések listája
+      const listEl = document.getElementById("day-modal-entries");
+      listEl.innerHTML = "";
+      const dayEntries = state.entries.filter(e => e.date === ymd);
+      if (dayEntries.length === 0) {
+        listEl.innerHTML = `<div class="text-xs text-slate-500 bg-slate-50 rounded-xl p-3 border border-slate-200/70">Nincs bejegyzés ezen a napon.</div>`;
+      } else {
+        dayEntries.forEach(entry => {
+          const u = getUserByUid(entry.uid);
+          const color = getColorObj(u ? u.color : "#2563EB");
+          const item = document.createElement("div");
+          item.className = "flex items-center justify-between gap-2 p-2.5 rounded-xl border border-slate-200 bg-white";
+          item.innerHTML = `
+            <div class="flex items-center gap-2.5 min-w-0">
+              <span class="w-3 h-3 rounded-full shrink-0" style="background:${color.hex}"></span>
+              <div class="min-w-0">
+                <div class="text-xs font-bold text-slate-900 truncate">${u ? u.displayName : "Ismeretlen"}</div>
+                <div class="text-xs text-slate-600 truncate">${describeEntryShort(entry)}${entry.note ? ` • ${entry.note}` : ""}</div>
+              </div>
+            </div>
+          `;
+          listEl.appendChild(item);
+        });
+      }
+
+      // Admin felhasználó-választó
+      const targetWrapper = document.getElementById("admin-target-user-wrapper");
+      const targetSelect = document.getElementById("entry-target-user");
+      if (isCurrentUserAdmin()) {
+        targetWrapper.classList.remove("hidden");
+        targetSelect.innerHTML = "";
+        state.users.forEach(u => {
+          const opt = document.createElement("option");
+          opt.value = u.uid;
+          opt.textContent = u.displayName;
+          if (u.uid === state.currentUser.uid) opt.selected = true;
+          targetSelect.appendChild(opt);
+        });
+      } else {
+        targetWrapper.classList.add("hidden");
+        targetSelect.innerHTML = `<option value="${state.currentUser.uid}">Én</option>`;
+      }
+
+      // Ha nem munkanap, elrejtjük az űrlapot
+      const formWrapper = document.getElementById("day-modal-form-wrapper");
+      if (!info.isWorkday) {
+        formWrapper.classList.add("hidden");
+      } else {
+        formWrapper.classList.remove("hidden");
+        populateMinutesDropdown(info.dailyMinutes);
+        loadFormForTargetUser();
+      }
+
+      document.getElementById("day-modal").classList.remove("hidden");
+    }
+
+    function populateMinutesDropdown(dailyMinutes) {
+      const sel = document.getElementById("csuszi-minutes-select");
+      sel.innerHTML = "";
+      for (let m = 30; m <= dailyMinutes; m += 30) {
+        const opt = document.createElement("option");
+        opt.value = String(m);
+        opt.textContent = `${formatMinutesToHM(m)} (${m} perc)`;
+        sel.appendChild(opt);
+      }
+    }
+
+    function loadFormForTargetUser() {
+      const targetUid = isCurrentUserAdmin()
+        ? document.getElementById("entry-target-user").value
+        : state.currentUser.uid;
+      const existing = state.entries.find(e => e.date === state.activeDate && e.uid === targetUid);
+      const delBtn = document.getElementById("day-form-delete-btn");
+
+      if (existing) {
+        state.formType = existing.type;
+        state.formCsusziMode = existing.mode || "end";
+        document.getElementById("entry-note").value = existing.note || "";
+        if (existing.type === "csuszi" && existing.mode !== "full") {
+          document.getElementById("csuszi-minutes-select").value = String(existing.minutes || 30);
+        }
+        delBtn.classList.remove("hidden");
+      } else {
+        state.formType = "csuszi";
+        state.formCsusziMode = "end";
+        document.getElementById("entry-note").value = "";
+        delBtn.classList.add("hidden");
+      }
+      syncFormButtonsUI();
+    }
+
+    function syncFormButtonsUI() {
+      document.querySelectorAll(".entry-type-btn").forEach(btn => {
+        const active = btn.dataset.entryType === state.formType;
+        btn.className = `entry-type-btn py-2 px-2 rounded-xl border text-xs font-semibold transition ${
+          active ? "bg-slate-900 text-white border-slate-900 shadow-sm" : "bg-white text-slate-700 border-slate-300 hover:bg-slate-50"
+        }`;
+      });
+
+      const csusziBox = document.getElementById("csuszi-options");
+      if (state.formType === "csuszi") {
+        csusziBox.classList.remove("hidden");
+      } else {
+        csusziBox.classList.add("hidden");
+      }
+
+      document.querySelectorAll(".csuszi-mode-btn").forEach(btn => {
+        const active = btn.dataset.csusziMode === state.formCsusziMode;
+        btn.className = `csuszi-mode-btn py-2 px-2 rounded-lg border text-xs font-semibold transition ${
+          active ? "bg-blue-600 text-white border-blue-600 shadow-sm" : "bg-white text-slate-700 border-slate-300 hover:bg-slate-50"
+        }`;
+      });
+
+      const minWrap = document.getElementById("csuszi-minutes-wrapper");
+      if (state.formCsusziMode === "full") minWrap.classList.add("hidden");
+      else minWrap.classList.remove("hidden");
+    }
+
+    async function handleSaveEntryClick() {
+      const ymd = state.activeDate;
+      const year = Number(ymd.slice(0, 4));
+      const info = getDayInfo(ymd);
+      const targetUid = isCurrentUserAdmin()
+        ? document.getElementById("entry-target-user").value
+        : state.currentUser.uid;
+      const note = document.getElementById("entry-note").value.trim();
+
+      const minutes = state.formType === "csuszi"
+        ? (state.formCsusziMode === "full" ? info.dailyMinutes : Number(document.getElementById("csuszi-minutes-select").value))
+        : info.dailyMinutes;
+
+      const entryId = `${year}_${ymd}_${targetUid}`;
+      const candidate = {
+        id: entryId,
+        year,
+        date: ymd,
+        uid: targetUid,
+        type: state.formType,
+        mode: state.formType === "csuszi" ? state.formCsusziMode : "full",
+        minutes,
+        note
+      };
+
+      // Szimulált bejegyzés-lista a szigorú szabi és a nem-tiltó éves mínusz ellenőrzéshez
+      const simulatedEntries = state.entries.filter(e => !(e.date === ymd && e.uid === targetUid));
+      simulatedEntries.push(candidate);
+      const simStats = computeUserStats(targetUid, year, simulatedEntries);
+
+      // 1. Szigorú tiltás: Szabadság nem mehet 0 alá!
+      if (candidate.type === "vacation" && simStats.vacRemaining < 0) {
+        showToast("Nincs elég fennmaradó szabadságkeret! (Nem mehet 0 alá.)", "error");
+        return;
+      }
+
+      // 2. Figyelmeztetések gyűjtése (ütközés és/vagy éves csuszi mínusz)
+      const warnings = [];
+      const conflicts = findConflictsForCandidate(candidate);
+      if (conflicts.length > 0) {
+        const listHtml = conflicts.map(c => `<li><strong>${c.userName}</strong>: ${c.description}</li>`).join("");
+        warnings.push(`
+          <div class="bg-amber-50 border border-amber-200 rounded-xl p-3">
+            <p class="font-semibold text-amber-950 mb-1">Időbeli ütközés ezen a napon (esetleges hiány lehet):</p>
+            <ul class="list-disc pl-5 text-xs space-y-0.5 text-amber-900">${listHtml}</ul>
+          </div>
+        `);
+      }
+
+      const projectedYearEnd = simStats.csusziAvailable + simStats.futureEarnable;
+      if (projectedYearEnd < 0) {
+        warnings.push(`
+          <div class="bg-rose-50 border border-rose-200 rounded-xl p-3">
+            <p class="font-semibold text-rose-900">
+              Figyelem: ezzel a bejegyzéssel az év végi várható csuszi-egyenleg mínuszba kerülne
+              (<strong>${projectedYearEnd} perc / ${formatMinutesToHM(projectedYearEnd)}</strong>).
+            </p>
+          </div>
+        `);
+      }
+
+      if (warnings.length > 0) {
+        state.pendingSavePayload = candidate;
+        document.getElementById("warning-modal-body").innerHTML =
+          warnings.join("") + `<p class="text-xs text-slate-600 font-medium">Így is folytatja a mentést?</p>`;
+        document.getElementById("warning-modal").classList.remove("hidden");
+        return;
+      }
+
+      await commitSaveEntry(candidate);
+    }
+
+    async function commitSaveEntry(candidate) {
+      try {
+        await setDoc(doc(db, "entries", candidate.id), candidate);
+        document.getElementById("warning-modal").classList.add("hidden");
+        document.getElementById("day-modal").classList.add("hidden");
+        state.pendingSavePayload = null;
+        showToast("Bejegyzés elmentve.", "success");
+      } catch (err) {
+        console.error(err);
+        showToast("Hiba történt a mentés során (nincs jogosultság vagy hálózati hiba).", "error");
+      }
+    }
+
+    async function handleDeleteEntry() {
+      const ymd = state.activeDate;
+      const targetUid = isCurrentUserAdmin()
+        ? document.getElementById("entry-target-user").value
+        : state.currentUser.uid;
+      const existing = state.entries.find(e => e.date === ymd && e.uid === targetUid);
+      if (!existing) return;
+
+      try {
+        await deleteDoc(doc(db, "entries", existing.id));
+        document.getElementById("day-modal").classList.add("hidden");
+        showToast("Bejegyzés törölve.", "info");
+      } catch (err) {
+        console.error(err);
+        showToast("Hiba történt a törlés során.", "error");
+      }
+    }
+
+    // =========================================================================
+    // 9. MUNKANAP-ÁTHELYEZÉSEK (ADMIN)
+    // =========================================================================
+    function renderCalendarSettingsLists() {
+      // Extra pihenőnapok
+      const restWrap = document.getElementById("extra-rest-list");
+      restWrap.innerHTML = "";
+      const restDays = [...(state.calendarSettings.extraRestDays || [])].sort();
+      if (restDays.length === 0) {
+        restWrap.innerHTML = `<span class="text-xs text-slate-400">Nincs rögzített extra pihenőnap.</span>`;
+      } else {
+        restDays.forEach(d => {
+          const chip = document.createElement("span");
+          chip.className = "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-rose-50 border border-rose-200 text-xs font-semibold text-rose-800";
+          chip.innerHTML = `${d} <button type="button" class="hover:text-rose-950 font-black">×</button>`;
+          chip.querySelector("button").addEventListener("click", async () => {
+            const next = (state.calendarSettings.extraRestDays || []).filter(x => x !== d);
+            await saveCalendarSettings({ ...state.calendarSettings, extraRestDays: next });
+          });
+          restWrap.appendChild(chip);
+        });
+      }
+
+      // Áthelyezett szombatok
+      const relocWrap = document.getElementById("reloc-list");
+      relocWrap.innerHTML = "";
+      const relocs = [...(state.calendarSettings.relocatedWorkdays || [])].sort((a, b) => a.date.localeCompare(b.date));
+      if (relocs.length === 0) {
+        relocWrap.innerHTML = `<span class="text-xs text-slate-400">Nincs rögzített áthelyezett munkanap.</span>`;
+      } else {
+        relocs.forEach(r => {
+          const row = document.createElement("div");
+          row.className = "flex items-center justify-between gap-2 p-2.5 rounded-xl bg-indigo-50/70 border border-indigo-200 text-xs";
+          const minsText = r.customMinutes !== null && r.customMinutes !== undefined && r.customMinutes !== ""
+            ? `${r.customMinutes} perc`
+            : `${DEFAULT_WORK_MINUTES[r.sourceWeekday] || 0} perc (örökölt)`;
+          row.innerHTML = `
+            <div>
+              <strong class="text-indigo-950">${r.date}</strong> • ${WEEKDAY_NAMES[r.sourceWeekday]} • ${minsText}
+              ${r.note ? `<span class="text-indigo-700"> (${r.note})</span>` : ""}
+            </div>
+            <button type="button" class="text-rose-600 hover:text-rose-800 font-bold px-2">Törlés</button>
+          `;
+          row.querySelector("button").addEventListener("click", async () => {
+            const next = (state.calendarSettings.relocatedWorkdays || []).filter(x => x.date !== r.date);
+            await saveCalendarSettings({ ...state.calendarSettings, relocatedWorkdays: next });
+          });
+          relocWrap.appendChild(row);
+        });
+      }
+    }
+
+    async function saveCalendarSettings(nextSettings) {
+      try {
+        await setDoc(doc(db, "settings", "calendar"), nextSettings);
+        showToast("Naptári beállítások frissítve.", "success");
+      } catch (err) {
+        console.error(err);
+        showToast("Nincs jogosultság a naptári beállítások mentéséhez.", "error");
+      }
+    }
+
+    // =========================================================================
+    // 10. ESEMÉNYKEZELŐK
+    // =========================================================================
+    // Auth tabok
+    document.getElementById("tab-login").addEventListener("click", () => {
+      state.authMode = "login";
+      document.getElementById("tab-login").className = "py-2 text-sm font-semibold rounded-lg bg-white text-slate-900 shadow-sm transition";
+      document.getElementById("tab-register").className = "py-2 text-sm font-semibold rounded-lg text-slate-600 hover:text-slate-900 transition";
+      document.getElementById("register-fields").classList.add("hidden");
+      document.getElementById("auth-submit-btn").textContent = "Bejelentkezés";
+      document.getElementById("auth-error").classList.add("hidden");
+    });
+
+    document.getElementById("tab-register").addEventListener("click", () => {
+      state.authMode = "register";
+      document.getElementById("tab-register").className = "py-2 text-sm font-semibold rounded-lg bg-white text-slate-900 shadow-sm transition";
+      document.getElementById("tab-login").className = "py-2 text-sm font-semibold rounded-lg text-slate-600 hover:text-slate-900 transition";
+      document.getElementById("register-fields").classList.remove("hidden");
+      document.getElementById("reg-year-label").textContent = new Date().getFullYear();
+      document.getElementById("auth-submit-btn").textContent = "Fiók létrehozása";
+      document.getElementById("auth-error").classList.add("hidden");
+      renderColorPicker("register-color-picker", state.registerSelectedColor, null, (hex) => {
+        state.registerSelectedColor = hex;
+      });
+    });
+
+    document.getElementById("auth-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const errBox = document.getElementById("auth-error");
+      errBox.classList.add("hidden");
+
+      const rawUsername = document.getElementById("auth-username").value;
+      const password = document.getElementById("auth-password").value;
+      const email = usernameToEmail(rawUsername);
+
+      if (!rawUsername.trim()) {
+        errBox.textContent = "Add meg a felhasználónevet!";
+        errBox.classList.remove("hidden");
+        return;
+      }
+
+      try {
+        if (state.authMode === "login") {
+          await signInWithEmailAndPassword(auth, email, password);
+        } else {
+          const displayName = document.getElementById("auth-displayname").value.trim() || rawUsername.trim();
+          const annualLeave = Number(document.getElementById("auth-annual-leave").value) || 20;
+          const curYear = String(new Date().getFullYear());
+
+          const cred = await createUserWithEmailAndPassword(auth, email, password);
+          await setDoc(doc(db, "users", cred.user.uid), {
+            displayName,
+            username: rawUsername.trim().toLowerCase(),
+            color: state.registerSelectedColor,
+            annualLeaveByYear: { [curYear]: annualLeave }
+          });
+          await ensureConfigAdmin(cred.user.uid);
+          showToast("Sikeres regisztráció!", "success");
+        }
+      } catch (err) {
+        console.error(err);
+        errBox.textContent = err.code === "auth/invalid-credential"
+          ? "Hibás felhasználónév vagy jelszó."
+          : err.code === "auth/email-already-in-use"
+            ? "Ez a felhasználónév már foglalt."
+            : "Sikertelen művelet. Ellenőrizd a Firebase beállításokat!";
+        errBox.classList.remove("hidden");
+      }
+    });
+
+    document.getElementById("logout-btn").addEventListener("click", async () => {
+      await signOut(auth);
+    });
+
+    // Év és hónap váltás
+    document.getElementById("prev-year-btn").addEventListener("click", () => { state.selectedYear--; renderAll(); });
+    document.getElementById("next-year-btn").addEventListener("click", () => { state.selectedYear++; renderAll(); });
+    document.getElementById("prev-month-btn").addEventListener("click", () => {
+      state.selectedMonth--;
+      if (state.selectedMonth < 0) { state.selectedMonth = 11; state.selectedYear--; }
+      renderAll();
+    });
+    document.getElementById("next-month-btn").addEventListener("click", () => {
+      state.selectedMonth++;
+      if (state.selectedMonth > 11) { state.selectedMonth = 0; state.selectedYear++; }
+      renderAll();
+    });
+    document.getElementById("today-btn").addEventListener("click", () => {
+      const now = new Date();
+      state.selectedYear = now.getFullYear();
+      state.selectedMonth = now.getMonth();
+      renderAll();
+    });
+
+    // Nézetváltó (Naptár / Lista)
+    document.getElementById("view-calendar-btn").addEventListener("click", () => {
+      state.viewMode = "calendar";
+      document.getElementById("calendar-view-container").classList.remove("hidden");
+      document.getElementById("list-view-container").classList.add("hidden");
+      document.getElementById("view-calendar-btn").className = "px-3 py-1.5 text-xs font-semibold rounded-lg bg-white text-slate-900 shadow-sm transition";
+      document.getElementById("view-list-btn").className = "px-3 py-1.5 text-xs font-semibold rounded-lg text-slate-600 hover:text-slate-900 transition";
+    });
+    document.getElementById("view-list-btn").addEventListener("click", () => {
+      state.viewMode = "list";
+      document.getElementById("calendar-view-container").classList.add("hidden");
+      document.getElementById("list-view-container").classList.remove("hidden");
+      document.getElementById("view-list-btn").className = "px-3 py-1.5 text-xs font-semibold rounded-lg bg-white text-slate-900 shadow-sm transition";
+      document.getElementById("view-calendar-btn").className = "px-3 py-1.5 text-xs font-semibold rounded-lg text-slate-600 hover:text-slate-900 transition";
+    });
+
+    // Napi modal események
+    document.getElementById("close-day-modal-btn").addEventListener("click", () => document.getElementById("day-modal").classList.add("hidden"));
+    document.getElementById("day-form-cancel-btn").addEventListener("click", () => document.getElementById("day-modal").classList.add("hidden"));
+    document.getElementById("entry-target-user").addEventListener("change", loadFormForTargetUser);
+    document.getElementById("day-form-save-btn").addEventListener("click", handleSaveEntryClick);
+    document.getElementById("day-form-delete-btn").addEventListener("click", handleDeleteEntry);
+
+    document.querySelectorAll(".entry-type-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        state.formType = btn.dataset.entryType;
+        syncFormButtonsUI();
+      });
+    });
+    document.querySelectorAll(".csuszi-mode-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        state.formCsusziMode = btn.dataset.csusziMode;
+        syncFormButtonsUI();
+      });
+    });
+
+    // Figyelmeztető modal
+    document.getElementById("warning-cancel-btn").addEventListener("click", () => {
+      state.pendingSavePayload = null;
+      document.getElementById("warning-modal").classList.add("hidden");
+    });
+    document.getElementById("warning-confirm-btn").addEventListener("click", () => {
+      if (state.pendingSavePayload) commitSaveEntry(state.pendingSavePayload);
+    });
+
+    // Profil modal
+    document.getElementById("open-profile-btn").addEventListener("click", () => {
+      const me = getUserByUid(state.currentUser.uid);
+      if (!me) return;
+      document.getElementById("profile-year-label").textContent = state.selectedYear;
+      document.getElementById("profile-displayname").value = me.displayName || "";
+      document.getElementById("profile-annual-leave").value = getAnnualLeave(me, state.selectedYear);
+      state.profileSelectedColor = me.color || COLOR_PALETTE[0].hex;
+      renderColorPicker("profile-color-picker", state.profileSelectedColor, me.uid, (hex) => {
+        state.profileSelectedColor = hex;
+      });
+      document.getElementById("profile-modal").classList.remove("hidden");
+    });
+    document.getElementById("close-profile-modal-btn").addEventListener("click", () => document.getElementById("profile-modal").classList.add("hidden"));
+    document.getElementById("cancel-profile-btn").addEventListener("click", () => document.getElementById("profile-modal").classList.add("hidden"));
+    document.getElementById("save-profile-btn").addEventListener("click", async () => {
+      const me = getUserByUid(state.currentUser.uid);
+      if (!me) return;
+      const newName = document.getElementById("profile-displayname").value.trim() || me.displayName;
+      const newLeave = Math.max(0, Number(document.getElementById("profile-annual-leave").value) || 0);
+      const leaveMap = { ...(me.annualLeaveByYear || {}), [String(state.selectedYear)]: newLeave };
+      try {
+        await updateDoc(doc(db, "users", me.uid), {
+          displayName: newName,
+          color: state.profileSelectedColor,
+          annualLeaveByYear: leaveMap
+        });
+        document.getElementById("profile-modal").classList.add("hidden");
+        showToast("Profil mentve.", "success");
+      } catch (err) {
+        console.error(err);
+        showToast("Hiba a profil mentésekor.", "error");
+      }
+    });
+
+    // Munkanap-áthelyezés modal (csak admin)
+    document.getElementById("open-calendar-settings-btn").addEventListener("click", () => {
+      renderCalendarSettingsLists();
+      document.getElementById("calendar-settings-modal").classList.remove("hidden");
+    });
+    document.getElementById("close-cal-settings-btn").addEventListener("click", () => {
+      document.getElementById("calendar-settings-modal").classList.add("hidden");
+    });
+    document.getElementById("add-extra-rest-btn").addEventListener("click", async () => {
+      const val = document.getElementById("extra-rest-date-input").value;
+      if (!val) return;
+      const next = Array.from(new Set([...(state.calendarSettings.extraRestDays || []), val]));
+      await saveCalendarSettings({ ...state.calendarSettings, extraRestDays: next });
+      document.getElementById("extra-rest-date-input").value = "";
+    });
+    document.getElementById("add-reloc-btn").addEventListener("click", async () => {
+      const date = document.getElementById("reloc-date-input").value;
+      if (!date) return;
+      const sourceWeekday = Number(document.getElementById("reloc-weekday-select").value);
+      const customMinRaw = document.getElementById("reloc-custom-min").value;
+      const customCsusziRaw = document.getElementById("reloc-custom-csuszi").value;
+      const note = document.getElementById("reloc-note-input").value.trim();
+
+      const item = {
+        date,
+        sourceWeekday,
+        customMinutes: customMinRaw === "" ? null : Number(customMinRaw),
+        customGrantsCsuszi: customCsusziRaw === "inherit" ? null : (customCsusziRaw === "true"),
+        note
+      };
+      const filtered = (state.calendarSettings.relocatedWorkdays || []).filter(r => r.date !== date);
+      await saveCalendarSettings({ ...state.calendarSettings, relocatedWorkdays: [...filtered, item] });
+      document.getElementById("reloc-date-input").value = "";
+      document.getElementById("reloc-custom-min").value = "";
+      document.getElementById("reloc-note-input").value = "";
+    });
+
+    // =========================================================================
+    // 11. AUTH ÁLLAPOTFIGYELŐ INDÍTÁSA
+    // =========================================================================
+    onAuthStateChanged(auth, async (user) => {
+      document.getElementById("loading-screen").classList.add("hidden");
+      if (user) {
+        state.currentUser = user;
+        state.overviewUid = user.uid;
+        document.getElementById("auth-screen").classList.add("hidden");
+        document.getElementById("app-screen").classList.remove("hidden");
+        await ensureConfigAdmin(user.uid);
+        startRealtimeListeners();
+      } else {
+        clearSubscriptions();
+        state.currentUser = null;
+        document.getElementById("app-screen").classList.add("hidden");
+        document.getElementById("auth-screen").classList.remove("hidden");
+      }
+    });
+  </script>
+</body>
+</html>

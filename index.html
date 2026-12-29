@@ -606,11 +606,15 @@
     // =========================================================================
     const COLOR_PALETTE = [
       { id: "blue", name: "Kobaltkék", hex: "#2563EB", soft: "#DBEAFE", text: "#1E40AF" },
-      { id: "emerald", name: "Smaragdzöld", hex: "#059669", soft: "#D1FAE5", text: "#065F46" },
-      { id: "amber", name: "Borostyán", hex: "#D97706", soft: "#FEF3C7", text: "#92400E" },
+      { id: "glacier-blue", name: "Gleccserkék", hex: "#38BDF8", soft: "#E0F2FE", text: "#0369A1" },
       { id: "purple", name: "Lila", hex: "#7C3AED", soft: "#EDE9FE", text: "#5B21B6" },
       { id: "rose", name: "Korallvörös", hex: "#E11D48", soft: "#FFE4E6", text: "#9F1239" },
-      { id: "teal", name: "Türkiz", hex: "#0D9488", soft: "#CCFBF1", text: "#115E59" }
+      { id: "pink", name: "Rózsaszín", hex: "#EC4899", soft: "#FCE7F3", text: "#9D174D" },
+      { id: "poison-green", name: "Méregzöld", hex: "#16A34A", soft: "#DCFCE7", text: "#166534" },
+      { id: "emerald", name: "Smaragdzöld", hex: "#059669", soft: "#D1FAE5", text: "#065F46" },
+      { id: "teal", name: "Türkiz", hex: "#0D9488", soft: "#CCFBF1", text: "#115E59" },
+      { id: "amber", name: "Borostyán", hex: "#D97706", soft: "#FEF3C7", text: "#92400E" },
+      { id: "peach", name: "Barackvirág", hex: "#FB923C", soft: "#FFEDD5", text: "#C2410C" }
     ];
 
     const MONTH_NAMES = [
@@ -1249,8 +1253,8 @@
           const u = getUserByUid(entry.uid);
           const color = getColorObj(u ? u.color : "#2563EB");
           let label = "";
-          if (entry.type === "vacation") label = "SZAB";
-          else if (entry.type === "sick") label = "BSZ";
+          if (entry.type === "vacation") label = "Szabi";
+          else if (entry.type === "sick") label = "Beteg";
           else if (entry.mode === "full") label = "Cs Teljes";
           else {
             const suffix = entry.mode === "start" ? "(e)" : "(v)";

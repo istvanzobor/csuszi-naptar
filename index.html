@@ -1,4 +1,4 @@
-html_content = r'''<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="hu">
 <head>
   <meta charset="UTF-8" />
@@ -122,20 +122,14 @@ html_content = r'''<!DOCTYPE html>
 
         <form id="auth-form" class="space-y-4">
           <div>
-            <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5" for="auth-username">Felhasználónév (vagy e-mail cím)</label>
+            <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5" for="auth-username">Felhasználónév</label>
             <input id="auth-username" type="text" required autocomplete="username" placeholder="pl. anna, peti, kata"
               class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500" />
-            <p class="text-[11px] text-slate-400 dark:text-slate-500 mt-1">E-mail cím nem kötelező — elég a felhasználónév és jelszó. (Ha @-ot tartalmazó e-mailt adsz meg, visszaállító linket is kérhetsz rá.)</p>
+            <p class="text-[11px] text-slate-400 dark:text-slate-500 mt-1">E-mail cím nem szükséges, csak a felhasználónév és jelszó.</p>
           </div>
 
           <div>
-            <div class="flex items-center justify-between mb-1.5">
-              <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300" for="auth-password">Jelszó</label>
-              <button id="forgot-password-btn" type="button"
-                class="text-[11px] font-semibold text-blue-600 dark:text-blue-400 hover:underline">
-                Elfelejtett jelszó?
-              </button>
-            </div>
+            <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5" for="auth-password">Jelszó</label>
             <input id="auth-password" type="password" required minlength="6" autocomplete="current-password" placeholder="Legalább 6 karakter"
               class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500" />
           </div>
@@ -161,7 +155,6 @@ html_content = r'''<!DOCTYPE html>
           </div>
 
           <div id="auth-error" class="hidden text-xs font-medium text-rose-700 dark:text-rose-300 bg-rose-50 dark:bg-rose-950/60 border border-rose-200 dark:border-rose-800 rounded-xl px-3.5 py-2.5"></div>
-          <div id="auth-info" class="hidden text-xs font-medium text-emerald-800 dark:text-emerald-200 bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800 rounded-xl px-3.5 py-2.5"></div>
 
           <button id="auth-submit-btn" type="submit"
             class="w-full py-2.5 px-4 bg-blue-600 hover:bg-blue-700 text-white font-semibold text-sm rounded-xl shadow-sm transition">
@@ -204,7 +197,7 @@ html_content = r'''<!DOCTYPE html>
           </div>
         </div>
 
-        <!-- Jobb oldal: Felhasználó chip, téma, (rejtett admin) beállítások, profil, kilépés -->
+        <!-- Jobb oldal: Felhasználó chip, téma, (rejtett admin) áthelyezések, profil, kilépés -->
         <div class="flex items-center gap-1.5 sm:gap-2">
           <div id="current-user-chip" class="hidden md:flex items-center gap-2 px-3 py-1.5 rounded-full bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-800 dark:text-slate-100">
             <span id="current-user-dot" class="w-2.5 h-2.5 rounded-full"></span>
@@ -223,8 +216,8 @@ html_content = r'''<!DOCTYPE html>
             </svg>
           </button>
 
-          <!-- Munkanap-áthelyezések és fiókkezelés gomb (KIZÁRÓLAG adminnak jelenik meg!) -->
-          <button id="open-calendar-settings-btn" type="button" title="Munkanap-áthelyezések és fiókkezelés"
+          <!-- Munkanap-áthelyezések gomb (KIZÁRÓLAG adminnak jelenik meg!) -->
+          <button id="open-calendar-settings-btn" type="button" title="Munkanap-áthelyezések és pihenőnapok"
             class="hidden p-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 transition">
             <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
               <path d="M12 8v4l3 3" /><circle cx="12" cy="12" r="9" />
@@ -486,13 +479,13 @@ html_content = r'''<!DOCTYPE html>
   </div>
 
   <!-- ===================================================================== -->
-  <!-- MEGERŐSÍTŐ / FIGYELMEZTETŐ MODAL (Ütközés, mínusz, fiók-áthelyezés)   -->
+  <!-- MEGERŐSÍTŐ / FIGYELMEZTETŐ MODAL (Ütközés és/vagy éves mínusz)        -->
   <!-- ===================================================================== -->
   <div id="warning-modal" class="hidden fixed inset-0 z-50 modal-backdrop flex items-center justify-center p-4">
     <div class="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-amber-200 dark:border-amber-700/70 w-full max-w-md overflow-hidden">
       <div class="bg-amber-50 dark:bg-amber-950/60 px-5 py-4 border-b border-amber-200 dark:border-amber-800/70 flex items-center gap-3">
         <div class="w-9 h-9 rounded-full bg-amber-400 text-amber-950 flex items-center justify-center shrink-0 font-extrabold text-lg">!</div>
-        <h3 id="warning-modal-title" class="text-base font-bold text-amber-950 dark:text-amber-200">Figyelmeztetés mentés előtt</h3>
+        <h3 class="text-base font-bold text-amber-950 dark:text-amber-200">Figyelmeztetés mentés előtt</h3>
       </div>
       <div id="warning-modal-body" class="p-5 space-y-3 text-sm text-slate-700 dark:text-slate-200"></div>
       <div class="px-5 py-3.5 bg-slate-50 dark:bg-slate-800/60 border-t border-slate-200 dark:border-slate-800 flex justify-end gap-2">
@@ -545,14 +538,14 @@ html_content = r'''<!DOCTYPE html>
   </div>
 
   <!-- ===================================================================== -->
-  <!-- MUNKANAP-ÁTHELYEZÉSEK ÉS FIÓK ÁTHELYEZÉS MODAL (CSAK ADMINNAK)        -->
+  <!-- MUNKANAP-ÁTHELYEZÉSEK MODAL (CSAK ADMINNAK)                           -->
   <!-- ===================================================================== -->
   <div id="calendar-settings-modal" class="hidden fixed inset-0 z-40 modal-backdrop flex items-center justify-center p-3 sm:p-4">
     <div class="bg-white dark:bg-slate-900 rounded-2xl shadow-xl border border-slate-200 dark:border-slate-700 w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden">
       <div class="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
         <div>
-          <h3 class="text-base font-bold text-slate-900 dark:text-white">Munkanap-áthelyezések és fiókkezelés</h3>
-          <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Hivatalos munkanap-áthelyezések (NGM rendelet) és elfelejtett jelszó utáni fiók-áthelyezés.</p>
+          <h3 class="text-base font-bold text-slate-900 dark:text-white">Munkanap-áthelyezések és extra pihenőnapok</h3>
+          <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Az adott évi hivatalos munkanap-áthelyezéseket (NGM rendelet / Magyar Közlöny alapján) itt tudod felvenni és ellenőrizni.</p>
         </div>
         <button id="close-cal-settings-btn" type="button" class="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500 dark:text-slate-400">
           <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M6 18L18 6M6 6l12 12"/></svg>
@@ -613,43 +606,6 @@ html_content = r'''<!DOCTYPE html>
           </div>
           <div id="reloc-list" class="space-y-2"></div>
         </div>
-
-        <!-- Régi fiók áthelyezése új fiókra (elfelejtett jelszó után) -->
-        <div class="space-y-3 pt-4 border-t border-slate-200 dark:border-slate-800">
-          <div>
-            <h4 class="text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">Régi fiók áthelyezése új fiókra</h4>
-            <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-1">
-              Ha egy e-mail nélküli felhasználó elfelejtette a jelszavát: 1) Firebase Console → Authentication → Users → töröld a régi fiókját, 2) ő regisztráljon újra új jelszóval (ideiglenes színnel), 3) itt másold át az összes régi adatát az új fiókra.
-            </p>
-          </div>
-
-          <div class="bg-slate-50 dark:bg-slate-800/60 p-3.5 rounded-xl border border-slate-200 dark:border-slate-700 space-y-3">
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-              <div>
-                <label class="block text-[11px] font-semibold text-slate-600 dark:text-slate-300 mb-1" for="migrate-old-user">Régi fiók (innen másoljuk)</label>
-                <select id="migrate-old-user" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 text-sm bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100"></select>
-              </div>
-              <div>
-                <label class="block text-[11px] font-semibold text-slate-600 dark:text-slate-300 mb-1" for="migrate-new-user">Új fiók (ide kerül minden)</label>
-                <select id="migrate-new-user" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 text-sm bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100"></select>
-              </div>
-            </div>
-
-            <label class="flex items-start gap-2 text-xs text-slate-700 dark:text-slate-300 cursor-pointer">
-              <input id="migrate-copy-profile" type="checkbox" checked class="mt-0.5 rounded border-slate-300 dark:border-slate-600 text-blue-600 focus:ring-blue-500" />
-              <span>Régi név, eredeti szín és éves szabadságkeret visszaállítása az új fiókra (a régi árva profil törlésével).</span>
-            </label>
-
-            <div id="migrate-preview" class="text-[11px] text-slate-600 dark:text-slate-300 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg px-3 py-2"></div>
-
-            <div class="flex justify-end">
-              <button id="migrate-account-btn" type="button"
-                class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 disabled:opacity-45 disabled:cursor-not-allowed text-amber-950 text-sm font-bold shadow-sm transition">
-                Adatok áthelyezése
-              </button>
-            </div>
-          </div>
-        </div>
       </div>
     </div>
   </div>
@@ -663,7 +619,6 @@ html_content = r'''<!DOCTYPE html>
       getAuth,
       signInWithEmailAndPassword,
       createUserWithEmailAndPassword,
-      sendPasswordResetEmail,
       signOut,
       onAuthStateChanged
     } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
@@ -674,7 +629,6 @@ html_content = r'''<!DOCTYPE html>
       setDoc,
       updateDoc,
       deleteDoc,
-      writeBatch,
       onSnapshot,
       collection
     } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
@@ -697,7 +651,6 @@ html_content = r'''<!DOCTYPE html>
 
     const app = initializeApp(FIREBASE_CONFIG);
     const auth = getAuth(app);
-    auth.languageCode = "hu";
     const db = getFirestore(app);
 
     // =========================================================================
@@ -771,6 +724,7 @@ html_content = r'''<!DOCTYPE html>
 
     function toggleTheme() {
       applyTheme(isDarkMode() ? "light" : "dark");
+      // Inline színkártyák / naptár chipek azonnali újraszínezése
       if (state.currentUser) {
         renderAll();
       }
@@ -832,27 +786,14 @@ html_content = r'''<!DOCTYPE html>
       return Number.isInteger(h) ? `${h}ó` : `${h.toFixed(1).replace(".", ",")}ó`;
     }
 
-    /** Ellenőrzi, hogy a felhasználó valódi e-mail címet adott-e meg */
-    function isRealEmail(input) {
-      return (input || "").includes("@");
-    }
-
-    /** Egyszerű formátum-ellenőrzés valódi e-mail címhez */
-    function isValidEmailFormat(email) {
-      return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test((email || "").trim());
-    }
-
-    /** Felhasználónév átalakítása belső e-mail címre; valódi e-mail változatlan marad */
-    function usernameToEmail(input) {
-      const trimmed = (input || "").trim().toLowerCase();
-      if (isRealEmail(trimmed)) {
-        return trimmed;
-      }
-      const clean = trimmed
+    /** Felhasználónév átalakítása belső e-mail címre (ékezetmentesítés) */
+    function usernameToEmail(username) {
+      const clean = username
+        .trim()
+        .toLowerCase()
         .normalize("NFD")
         .replace(/[\u0300-\u036f]/g, "")
         .replace(/[^a-z0-9._-]/g, "");
-      if (!clean) return "";
       return `${clean}@csuszi.local`;
     }
 
@@ -892,12 +833,6 @@ html_content = r'''<!DOCTYPE html>
       return COLOR_PALETTE.find(c => c.hex.toLowerCase() === (hex || "").toLowerCase()) || COLOR_PALETTE[0];
     }
 
-    function escapeHtml(text) {
-      const div = document.createElement("div");
-      div.textContent = text == null ? "" : String(text);
-      return div.innerHTML;
-    }
-
     function showToast(message, type = "info") {
       const container = document.getElementById("toast-container");
       const el = document.createElement("div");
@@ -915,31 +850,6 @@ html_content = r'''<!DOCTYPE html>
         el.style.transform = "translateY(-6px)";
         setTimeout(() => el.remove(), 220);
       }, 3800);
-    }
-
-    function setAuthMessages({ error = "", info = "" }) {
-      const errBox = document.getElementById("auth-error");
-      const infoBox = document.getElementById("auth-info");
-      if (error) {
-        errBox.textContent = error;
-        errBox.classList.remove("hidden");
-      } else {
-        errBox.classList.add("hidden");
-      }
-      if (info) {
-        infoBox.textContent = info;
-        infoBox.classList.remove("hidden");
-      } else {
-        infoBox.classList.add("hidden");
-      }
-    }
-
-    function openWarningModal({ title, bodyHtml, confirmText, onConfirm }) {
-      document.getElementById("warning-modal-title").textContent = title || "Figyelmeztetés mentés előtt";
-      document.getElementById("warning-modal-body").innerHTML = bodyHtml;
-      document.getElementById("warning-confirm-btn").textContent = confirmText || "Igen, mentés";
-      state.pendingConfirmAction = onConfirm;
-      document.getElementById("warning-modal").classList.remove("hidden");
     }
 
     // =========================================================================
@@ -966,7 +876,7 @@ html_content = r'''<!DOCTYPE html>
       activeDate: null,
       formType: "csuszi",
       formCsusziMode: "end",
-      pendingConfirmAction: null,
+      pendingSavePayload: null,
       unsubscribers: []
     };
 
@@ -976,13 +886,9 @@ html_content = r'''<!DOCTYPE html>
       state.selectedMonth = now.getMonth();
     }
 
-    function getEffectiveAdminUid() {
-      return ADMIN_UID || state.adminUid || null;
-    }
-
     function isCurrentUserAdmin() {
       if (!state.currentUser) return false;
-      const effectiveAdmin = getEffectiveAdminUid();
+      const effectiveAdmin = ADMIN_UID || state.adminUid;
       return Boolean(effectiveAdmin && state.currentUser.uid === effectiveAdmin);
     }
 
@@ -1209,10 +1115,8 @@ html_content = r'''<!DOCTYPE html>
       // Felhasználók figyelése
       const unsubUsers = onSnapshot(collection(db, "users"), (snapshot) => {
         state.users = snapshot.docs.map(d => ({ uid: d.id, ...d.data() }));
-        if ((!state.overviewUid || !state.users.some(u => u.uid === state.overviewUid)) && state.currentUser) {
-          state.overviewUid = state.users.some(u => u.uid === state.currentUser.uid)
-            ? state.currentUser.uid
-            : (state.users[0]?.uid || null);
+        if (!state.overviewUid && state.currentUser) {
+          state.overviewUid = state.currentUser.uid;
         }
         renderAll();
       }, (err) => {
@@ -1328,7 +1232,7 @@ html_content = r'''<!DOCTYPE html>
       tabs.innerHTML = "";
 
       const sortedUsers = [...state.users].sort((a, b) => a.displayName.localeCompare(b.displayName, "hu"));
-      if ((!state.overviewUid || !sortedUsers.some(u => u.uid === state.overviewUid)) && sortedUsers.length > 0) {
+      if (!state.overviewUid && sortedUsers.length > 0) {
         state.overviewUid = sortedUsers[0].uid;
       }
 
@@ -1341,7 +1245,7 @@ html_content = r'''<!DOCTYPE html>
             ? "bg-slate-900 dark:bg-blue-600 text-white border-slate-900 dark:border-blue-500 shadow-sm"
             : "bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700"
         }`;
-        btn.innerHTML = `<span class="w-2.5 h-2.5 rounded-full" style="background:${u.color}"></span>${escapeHtml(u.displayName)}`;
+        btn.innerHTML = `<span class="w-2.5 h-2.5 rounded-full" style="background:${u.color}"></span>${u.displayName}`;
         btn.addEventListener("click", () => {
           state.overviewUid = u.uid;
           renderOverview();
@@ -1513,8 +1417,8 @@ html_content = r'''<!DOCTYPE html>
           <div class="flex items-center gap-3">
             <span class="w-3 h-3 rounded-full shrink-0" style="background:${color.hex}"></span>
             <div>
-              <div class="text-sm font-bold text-slate-900 dark:text-white">${entry.date} • ${escapeHtml(u ? u.displayName : "Ismeretlen")}</div>
-              <div class="text-xs text-slate-600 dark:text-slate-300">${escapeHtml(describeEntryShort(entry))}${entry.note ? ` — ${escapeHtml(entry.note)}` : ""}</div>
+              <div class="text-sm font-bold text-slate-900 dark:text-white">${entry.date} • ${u ? u.displayName : "Ismeretlen"}</div>
+              <div class="text-xs text-slate-600 dark:text-slate-300">${describeEntryShort(entry)}${entry.note ? ` — ${entry.note}` : ""}</div>
             </div>
           </div>
           ${hasAnyConflictOnDate(entry.date) ? `<span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-amber-100 dark:bg-amber-900/50 text-amber-900 dark:text-amber-200">Ütközés</span>` : ""}
@@ -1530,7 +1434,7 @@ html_content = r'''<!DOCTYPE html>
       state.users.forEach(u => {
         const item = document.createElement("div");
         item.className = "flex items-center gap-1.5 font-medium";
-        item.innerHTML = `<span class="w-2.5 h-2.5 rounded-full" style="background:${u.color}"></span>${escapeHtml(u.displayName)}`;
+        item.innerHTML = `<span class="w-2.5 h-2.5 rounded-full" style="background:${u.color}"></span>${u.displayName}`;
         wrap.appendChild(item);
       });
     }
@@ -1568,8 +1472,8 @@ html_content = r'''<!DOCTYPE html>
             <div class="flex items-center gap-2.5 min-w-0">
               <span class="w-3 h-3 rounded-full shrink-0" style="background:${color.hex}"></span>
               <div class="min-w-0">
-                <div class="text-xs font-bold text-slate-900 dark:text-white truncate">${escapeHtml(u ? u.displayName : "Ismeretlen")}</div>
-                <div class="text-xs text-slate-600 dark:text-slate-300 truncate">${escapeHtml(describeEntryShort(entry))}${entry.note ? ` • ${escapeHtml(entry.note)}` : ""}</div>
+                <div class="text-xs font-bold text-slate-900 dark:text-white truncate">${u ? u.displayName : "Ismeretlen"}</div>
+                <div class="text-xs text-slate-600 dark:text-slate-300 truncate">${describeEntryShort(entry)}${entry.note ? ` • ${entry.note}` : ""}</div>
               </div>
             </div>
           `;
@@ -1714,7 +1618,7 @@ html_content = r'''<!DOCTYPE html>
       const warnings = [];
       const conflicts = findConflictsForCandidate(candidate);
       if (conflicts.length > 0) {
-        const listHtml = conflicts.map(c => `<li><strong>${escapeHtml(c.userName)}</strong>: ${escapeHtml(c.description)}</li>`).join("");
+        const listHtml = conflicts.map(c => `<li><strong>${c.userName}</strong>: ${c.description}</li>`).join("");
         warnings.push(`
           <div class="bg-amber-50 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-800/70 rounded-xl p-3">
             <p class="font-semibold text-amber-950 dark:text-amber-200 mb-1">Időbeli ütközés ezen a napon (esetleges hiány lehet):</p>
@@ -1736,12 +1640,10 @@ html_content = r'''<!DOCTYPE html>
       }
 
       if (warnings.length > 0) {
-        openWarningModal({
-          title: "Figyelmeztetés mentés előtt",
-          bodyHtml: warnings.join("") + `<p class="text-xs text-slate-600 dark:text-slate-300 font-medium">Így is folytatja a mentést?</p>`,
-          confirmText: "Igen, mentés",
-          onConfirm: () => commitSaveEntry(candidate)
-        });
+        state.pendingSavePayload = candidate;
+        document.getElementById("warning-modal-body").innerHTML =
+          warnings.join("") + `<p class="text-xs text-slate-600 dark:text-slate-300 font-medium">Így is folytatja a mentést?</p>`;
+        document.getElementById("warning-modal").classList.remove("hidden");
         return;
       }
 
@@ -1753,7 +1655,7 @@ html_content = r'''<!DOCTYPE html>
         await setDoc(doc(db, "entries", candidate.id), candidate);
         document.getElementById("warning-modal").classList.add("hidden");
         document.getElementById("day-modal").classList.add("hidden");
-        state.pendingConfirmAction = null;
+        state.pendingSavePayload = null;
         showToast("Bejegyzés elmentve.", "success");
       } catch (err) {
         console.error(err);
@@ -1780,7 +1682,7 @@ html_content = r'''<!DOCTYPE html>
     }
 
     // =========================================================================
-    // 9. MUNKANAP-ÁTHELYEZÉSEK ÉS FIÓK ÁTHELYEZÉS (CSAK ADMIN)
+    // 9. MUNKANAP-ÁTHELYEZÉSEK (ADMIN)
     // =========================================================================
     function renderCalendarSettingsLists() {
       // Extra pihenőnapok
@@ -1818,7 +1720,7 @@ html_content = r'''<!DOCTYPE html>
           row.innerHTML = `
             <div>
               <strong class="text-indigo-950 dark:text-indigo-200">${r.date}</strong> • ${WEEKDAY_NAMES[r.sourceWeekday]} • ${minsText}
-              ${r.note ? `<span class="text-indigo-700 dark:text-indigo-300"> (${escapeHtml(r.note)})</span>` : ""}
+              ${r.note ? `<span class="text-indigo-700 dark:text-indigo-300"> (${r.note})</span>` : ""}
             </div>
             <button type="button" class="text-rose-600 dark:text-rose-400 hover:text-rose-800 dark:hover:text-rose-300 font-bold px-2">Törlés</button>
           `;
@@ -1828,151 +1730,6 @@ html_content = r'''<!DOCTYPE html>
           });
           relocWrap.appendChild(row);
         });
-      }
-
-      renderMigrationControls();
-    }
-
-    function renderMigrationControls() {
-      const oldSel = document.getElementById("migrate-old-user");
-      const newSel = document.getElementById("migrate-new-user");
-      const prevOld = oldSel.value;
-      const prevNew = newSel.value;
-
-      const sortedUsers = [...state.users].sort((a, b) => a.displayName.localeCompare(b.displayName, "hu"));
-      const countByUid = {};
-      state.entries.forEach(e => {
-        countByUid[e.uid] = (countByUid[e.uid] || 0) + 1;
-      });
-
-      const formatOpt = (u) => {
-        const cnt = countByUid[u.uid] || 0;
-        const shortId = (u.uid || "").slice(-4);
-        return `${u.displayName} (${cnt} bej., …${shortId})`;
-      };
-
-      oldSel.innerHTML = "";
-      newSel.innerHTML = "";
-      sortedUsers.forEach(u => {
-        const o1 = document.createElement("option");
-        o1.value = u.uid;
-        o1.textContent = formatOpt(u);
-        oldSel.appendChild(o1);
-
-        const o2 = document.createElement("option");
-        o2.value = u.uid;
-        o2.textContent = formatOpt(u);
-        newSel.appendChild(o2);
-      });
-
-      if (prevOld && sortedUsers.some(u => u.uid === prevOld)) oldSel.value = prevOld;
-      if (prevNew && sortedUsers.some(u => u.uid === prevNew)) newSel.value = prevNew;
-      else if (sortedUsers.length > 1) newSel.value = sortedUsers[1].uid;
-
-      updateMigrationPreview();
-    }
-
-    function updateMigrationPreview() {
-      const oldUid = document.getElementById("migrate-old-user").value;
-      const newUid = document.getElementById("migrate-new-user").value;
-      const copyProfile = document.getElementById("migrate-copy-profile").checked;
-      const previewEl = document.getElementById("migrate-preview");
-      const btn = document.getElementById("migrate-account-btn");
-      const adminUid = getEffectiveAdminUid();
-
-      if (state.users.length < 2) {
-        previewEl.textContent = "Legalább két felhasználói profil szükséges az áthelyezéshez.";
-        btn.disabled = true;
-        return;
-      }
-      if (!oldUid || !newUid || oldUid === newUid) {
-        previewEl.textContent = "Válassz két különböző fiókot!";
-        btn.disabled = true;
-        return;
-      }
-      if (oldUid === adminUid || (state.currentUser && oldUid === state.currentUser.uid)) {
-        previewEl.textContent = "A saját (admin) fiókod nem helyezhető át és nem törölhető innen.";
-        btn.disabled = true;
-        return;
-      }
-
-      const oldUser = getUserByUid(oldUid);
-      const newUser = getUserByUid(newUid);
-      const oldEntries = state.entries.filter(e => e.uid === oldUid);
-      const oldColor = getColorObj(oldUser?.color);
-
-      btn.disabled = false;
-      previewEl.innerHTML =
-        `<strong>${oldEntries.length} db bejegyzés</strong> kerül át <strong>${escapeHtml(oldUser?.displayName || "?")}</strong> (…${oldUid.slice(-4)}) fiókjából ` +
-        `<strong>${escapeHtml(newUser?.displayName || "?")}</strong> (…${newUid.slice(-4)}) fiókjába.` +
-        (copyProfile
-          ? ` A régi név, szín (<strong>${escapeHtml(oldColor.name)}</strong>) és éves szabadságkeret is átkerül, a régi árva profil pedig törlődik.`
-          : ` A régi árva profil törlődik, az új fiók neve, színe és kerete változatlan marad.`);
-    }
-
-    async function executeAccountMigration(oldUid, newUid, copyProfile) {
-      const oldUser = getUserByUid(oldUid);
-      const newUser = getUserByUid(newUid);
-      if (!oldUser || !newUser || oldUid === newUid) return;
-
-      const oldEntries = state.entries.filter(e => e.uid === oldUid);
-      const ops = [];
-
-      // Bejegyzések áthelyezése új UID és új dokumentum-ID alá
-      for (const entry of oldEntries) {
-        const entryYear = entry.year || Number((entry.date || "").slice(0, 4));
-        const newId = `${entryYear}_${entry.date}_${newUid}`;
-        const migratedData = {
-          ...entry,
-          id: newId,
-          year: entryYear,
-          uid: newUid
-        };
-        ops.push({ type: "set", ref: doc(db, "entries", newId), data: migratedData });
-        if (entry.id && entry.id !== newId) {
-          ops.push({ type: "delete", ref: doc(db, "entries", entry.id) });
-        }
-      }
-
-      // Régi profil adatok átmásolása az új fiókra
-      if (copyProfile) {
-        ops.push({
-          type: "set",
-          ref: doc(db, "users", newUid),
-          data: {
-            displayName: oldUser.displayName || newUser.displayName,
-            username: oldUser.username || newUser.username || "",
-            color: oldUser.color || newUser.color || COLOR_PALETTE[0].hex,
-            annualLeaveByYear: oldUser.annualLeaveByYear || newUser.annualLeaveByYear || {}
-          }
-        });
-      }
-
-      // Régi árva profil törlése (felszabadítja a színt és eltűnik a duplikált név)
-      ops.push({ type: "delete", ref: doc(db, "users", oldUid) });
-
-      try {
-        // Firestore batch limit (max 500 művelet) miatt 400-as csomagokban írjuk
-        const CHUNK_SIZE = 400;
-        for (let i = 0; i < ops.length; i += CHUNK_SIZE) {
-          const batch = writeBatch(db);
-          const slice = ops.slice(i, i + CHUNK_SIZE);
-          for (const op of slice) {
-            if (op.type === "set") batch.set(op.ref, op.data);
-            else if (op.type === "delete") batch.delete(op.ref);
-          }
-          await batch.commit();
-        }
-
-        if (state.overviewUid === oldUid) {
-          state.overviewUid = newUid;
-        }
-        document.getElementById("warning-modal").classList.add("hidden");
-        state.pendingConfirmAction = null;
-        showToast(`Fiók áthelyezve (${oldEntries.length} db bejegyzés).`, "success");
-      } catch (err) {
-        console.error(err);
-        showToast("Hiba történt a fiók áthelyezésekor (ellenőrizd a Firestore jogosultságokat).", "error");
       }
     }
 
@@ -2000,9 +1757,8 @@ html_content = r'''<!DOCTYPE html>
       document.getElementById("tab-login").className = "py-2 text-sm font-semibold rounded-lg bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-sm transition";
       document.getElementById("tab-register").className = "py-2 text-sm font-semibold rounded-lg text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition";
       document.getElementById("register-fields").classList.add("hidden");
-      document.getElementById("forgot-password-btn").classList.remove("hidden");
       document.getElementById("auth-submit-btn").textContent = "Bejelentkezés";
-      setAuthMessages({});
+      document.getElementById("auth-error").classList.add("hidden");
     });
 
     document.getElementById("tab-register").addEventListener("click", () => {
@@ -2010,79 +1766,26 @@ html_content = r'''<!DOCTYPE html>
       document.getElementById("tab-register").className = "py-2 text-sm font-semibold rounded-lg bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-sm transition";
       document.getElementById("tab-login").className = "py-2 text-sm font-semibold rounded-lg text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition";
       document.getElementById("register-fields").classList.remove("hidden");
-      document.getElementById("forgot-password-btn").classList.add("hidden");
       document.getElementById("reg-year-label").textContent = new Date().getFullYear();
       document.getElementById("auth-submit-btn").textContent = "Fiók létrehozása";
-      setAuthMessages({});
+      document.getElementById("auth-error").classList.add("hidden");
       renderColorPicker("register-color-picker", state.registerSelectedColor, null, (hex) => {
         state.registerSelectedColor = hex;
       });
     });
 
-    // Elfelejtett jelszó gomb
-    document.getElementById("forgot-password-btn").addEventListener("click", async () => {
-      setAuthMessages({});
-      const rawInput = document.getElementById("auth-username").value.trim();
-
-      if (!rawInput) {
-        setAuthMessages({ error: "Előbb írd be felül a felhasználóneved vagy az e-mail címed!" });
-        document.getElementById("auth-username").focus();
-        return;
-      }
-
-      if (!isRealEmail(rawInput)) {
-        setAuthMessages({
-          error: "Ehhez a fiókhoz nem tartozik valódi e-mail cím, ezért automatikus visszaállító levél nem küldhető. Írj az adminnak (pl. Messengeren), és segít az új jelszó beállításában!"
-        });
-        return;
-      }
-
-      if (!isValidEmailFormat(rawInput)) {
-        setAuthMessages({ error: "Érvénytelen e-mail cím formátum." });
-        return;
-      }
-
-      try {
-        await sendPasswordResetEmail(auth, rawInput.toLowerCase());
-        setAuthMessages({
-          info: "Ha létezik ezzel az e-mail címmel regisztrált fiók, elküldtük rá a jelszó-visszaállító levelet! (A Spam / Levélszemét mappát is érdemes megnézni.)"
-        });
-      } catch (err) {
-        console.error(err);
-        if (err.code === "auth/too-many-requests") {
-          setAuthMessages({ error: "Túl sok kérés érkezett rövid idő alatt. Várj pár percet, majd próbáld újra." });
-        } else if (err.code === "auth/invalid-email") {
-          setAuthMessages({ error: "Érvénytelen e-mail cím formátum." });
-        } else if (err.code === "auth/user-not-found") {
-          setAuthMessages({
-            info: "Ha létezik ezzel az e-mail címmel regisztrált fiók, elküldtük rá a jelszó-visszaállító levelet!"
-          });
-        } else {
-          setAuthMessages({ error: "Nem sikerült elküldeni a visszaállító levelet. Próbáld újra később." });
-        }
-      }
-    });
-
     document.getElementById("auth-form").addEventListener("submit", async (e) => {
       e.preventDefault();
-      setAuthMessages({});
+      const errBox = document.getElementById("auth-error");
+      errBox.classList.add("hidden");
 
-      const rawUsername = document.getElementById("auth-username").value.trim();
+      const rawUsername = document.getElementById("auth-username").value;
       const password = document.getElementById("auth-password").value;
-
-      if (!rawUsername) {
-        setAuthMessages({ error: "Add meg a felhasználónevet vagy e-mail címet!" });
-        return;
-      }
-
-      if (isRealEmail(rawUsername) && !isValidEmailFormat(rawUsername)) {
-        setAuthMessages({ error: "Érvénytelen e-mail cím formátum." });
-        return;
-      }
-
       const email = usernameToEmail(rawUsername);
-      if (!email) {
-        setAuthMessages({ error: "Érvénytelen felhasználónév (használj betűket vagy számokat)." });
+
+      if (!rawUsername.trim()) {
+        errBox.textContent = "Add meg a felhasználónevet!";
+        errBox.classList.remove("hidden");
         return;
       }
 
@@ -2090,19 +1793,14 @@ html_content = r'''<!DOCTYPE html>
         if (state.authMode === "login") {
           await signInWithEmailAndPassword(auth, email, password);
         } else {
-          const fallbackName = isRealEmail(rawUsername) ? rawUsername.split("@")[0] : rawUsername;
-          const displayName = document.getElementById("auth-displayname").value.trim() || fallbackName;
+          const displayName = document.getElementById("auth-displayname").value.trim() || rawUsername.trim();
           const annualLeave = Number(document.getElementById("auth-annual-leave").value) || 20;
           const curYear = String(new Date().getFullYear());
-          // Valódi e-mail címet NEM mentünk bele a nyilvánosan olvasható users dokumentumba!
-          const storedUsername = isRealEmail(rawUsername)
-            ? displayName.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/\s+/g, ".")
-            : rawUsername.toLowerCase();
 
           const cred = await createUserWithEmailAndPassword(auth, email, password);
           await setDoc(doc(db, "users", cred.user.uid), {
             displayName,
-            username: storedUsername,
+            username: rawUsername.trim().toLowerCase(),
             color: state.registerSelectedColor,
             annualLeaveByYear: { [curYear]: annualLeave }
           });
@@ -2111,13 +1809,12 @@ html_content = r'''<!DOCTYPE html>
         }
       } catch (err) {
         console.error(err);
-        let msg = "Sikertelen művelet. Ellenőrizd a Firebase beállításokat!";
-        if (err.code === "auth/invalid-credential") msg = "Hibás felhasználónév / e-mail vagy jelszó.";
-        else if (err.code === "auth/email-already-in-use") msg = "Ez a felhasználónév vagy e-mail cím már foglalt.";
-        else if (err.code === "auth/invalid-email") msg = "Érvénytelen e-mail cím vagy felhasználónév formátum.";
-        else if (err.code === "auth/weak-password") msg = "A jelszó túl gyenge (legalább 6 karakter szükséges).";
-        else if (err.code === "auth/too-many-requests") msg = "Túl sok sikertelen próbálkozás. Várj pár percet.";
-        setAuthMessages({ error: msg });
+        errBox.textContent = err.code === "auth/invalid-credential"
+          ? "Hibás felhasználónév vagy jelszó."
+          : err.code === "auth/email-already-in-use"
+            ? "Ez a felhasználónév már foglalt."
+            : "Sikertelen művelet. Ellenőrizd a Firebase beállításokat!";
+        errBox.classList.remove("hidden");
       }
     });
 
@@ -2179,17 +1876,13 @@ html_content = r'''<!DOCTYPE html>
       });
     });
 
-    // Megerősítő / Figyelmeztető modal
+    // Figyelmeztető modal
     document.getElementById("warning-cancel-btn").addEventListener("click", () => {
-      state.pendingConfirmAction = null;
+      state.pendingSavePayload = null;
       document.getElementById("warning-modal").classList.add("hidden");
     });
-    document.getElementById("warning-confirm-btn").addEventListener("click", async () => {
-      if (typeof state.pendingConfirmAction === "function") {
-        const fn = state.pendingConfirmAction;
-        state.pendingConfirmAction = null;
-        await fn();
-      }
+    document.getElementById("warning-confirm-btn").addEventListener("click", () => {
+      if (state.pendingSavePayload) commitSaveEntry(state.pendingSavePayload);
     });
 
     // Profil modal
@@ -2227,7 +1920,7 @@ html_content = r'''<!DOCTYPE html>
       }
     });
 
-    // Munkanap-áthelyezés és fiók áthelyezés modal (csak admin)
+    // Munkanap-áthelyezés modal (csak admin)
     document.getElementById("open-calendar-settings-btn").addEventListener("click", () => {
       renderCalendarSettingsLists();
       document.getElementById("calendar-settings-modal").classList.remove("hidden");
@@ -2264,40 +1957,6 @@ html_content = r'''<!DOCTYPE html>
       document.getElementById("reloc-note-input").value = "";
     });
 
-    // Fiók áthelyezés eseménykezelők (csak admin)
-    document.getElementById("migrate-old-user").addEventListener("change", updateMigrationPreview);
-    document.getElementById("migrate-new-user").addEventListener("change", updateMigrationPreview);
-    document.getElementById("migrate-copy-profile").addEventListener("change", updateMigrationPreview);
-    document.getElementById("migrate-account-btn").addEventListener("click", () => {
-      if (!isCurrentUserAdmin()) return;
-      const oldUid = document.getElementById("migrate-old-user").value;
-      const newUid = document.getElementById("migrate-new-user").value;
-      const copyProfile = document.getElementById("migrate-copy-profile").checked;
-      const adminUid = getEffectiveAdminUid();
-      if (!oldUid || !newUid || oldUid === newUid || oldUid === adminUid) return;
-
-      const oldUser = getUserByUid(oldUid);
-      const newUser = getUserByUid(newUid);
-      const oldCount = state.entries.filter(e => e.uid === oldUid).length;
-
-      openWarningModal({
-        title: "Fiók áthelyezés megerősítése",
-        bodyHtml: `
-          <div class="bg-amber-50 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-800/70 rounded-xl p-3 space-y-1.5">
-            <p class="font-semibold text-amber-950 dark:text-amber-200">Biztosan áthelyezed a régi fiók adatait?</p>
-            <p class="text-xs text-amber-900 dark:text-amber-100">
-              Forrás (törlődik): <strong>${escapeHtml(oldUser?.displayName || "?")}</strong> (…${oldUid.slice(-4)}) — ${oldCount} db bejegyzés<br/>
-              Cél (megmarad): <strong>${escapeHtml(newUser?.displayName || "?")}</strong> (…${newUid.slice(-4)})
-            </p>
-            ${copyProfile ? '<p class="text-xs text-amber-900 dark:text-amber-100">A régi név, szín és éves szabadságkeret felülírja az új profilét.</p>' : ''}
-          </div>
-          <p class="text-xs text-slate-600 dark:text-slate-300">Ez a művelet a Firestore-ban nem visszavonható automatikusan.</p>
-        `,
-        confirmText: "Igen, áthelyezés",
-        onConfirm: () => executeAccountMigration(oldUid, newUid, copyProfile)
-      });
-    });
-
     // Mentett téma ikonok szinkronizálása induláskor
     applyTheme(isDarkMode() ? "dark" : "light");
 
@@ -2317,14 +1976,14 @@ html_content = r'''<!DOCTYPE html>
       } else {
         clearSubscriptions();
         state.currentUser = null;
-        state.pendingConfirmAction = null;
+        state.pendingSavePayload = null;
         state.activeDate = null;
         resetCalendarToToday();
         ["day-modal", "warning-modal", "profile-modal", "calendar-settings-modal"].forEach(id => {
           document.getElementById(id).classList.add("hidden");
         });
         document.getElementById("auth-password").value = "";
-        setAuthMessages({});
+        document.getElementById("auth-error").classList.add("hidden");
         document.getElementById("app-screen").classList.add("hidden");
         document.getElementById("auth-screen").classList.remove("hidden");
       }
@@ -2332,20 +1991,3 @@ html_content = r'''<!DOCTYPE html>
   </script>
 </body>
 </html>
-'''
-
-with open("index.html", "w", encoding="utf-8") as f:
-    f.write(html_content)
-
-# Sanity checks: check all getElementById(...) targets exist in the HTML
-import re
-ids_in_html = set(re.findall(r'id="([^"]+)"', html_content))
-ids_in_js = set(re.findall(r'getElementById\("([^"]+)"\)', html_content))
-missing_ids = ids_in_js - ids_in_html
-print(f"File written: index.html ({len(html_content)} bytes)")
-print(f"HTML IDs count: {len(ids_in_html)}, JS getElementById count: {len(ids_in_js)}")
-print(f"Missing IDs: {missing_ids}")
-print("Balanced <script> tags:", html_content.count("<script") == html_content.count("</script>"))
-print("Balanced <div> tags:", html_content.count("<div") == html_content.count("</div>"))
-print("No hardcoded email check:", "@" in html_content, "occurrences:", [m.group(0) for m in re.finditer(r'[\w.-]+@[\w.-]+', html_content)])
-

@@ -4,12 +4,23 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Csuszi & Szabi Naptár</title>
+  <!-- PWA / Hozzáadás a kezdőképernyőhöz (iOS + Android) -->
+  <link rel="manifest" href="./manifest.json" />
+  <meta name="theme-color" content="#FFFFFF" id="theme-color-meta" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Csuszi & Szabi" />
   <!-- Téma azonnali alkalmazása villanás nélkül -->
   <script>
     (function () {
       try {
         if (localStorage.getItem("csuszi-theme") === "dark") {
           document.documentElement.classList.add("dark");
+          var meta = document.getElementById("theme-color-meta");
+          if (meta) meta.setAttribute("content", "#0F172A");
         }
       } catch (e) {}
     })();
@@ -755,6 +766,10 @@
     function applyTheme(theme) {
       const dark = theme === "dark";
       document.documentElement.classList.toggle("dark", dark);
+      const themeMeta = document.getElementById("theme-color-meta");
+      if (themeMeta) {
+        themeMeta.setAttribute("content", dark ? "#0F172A" : "#FFFFFF");
+      }
       try {
         localStorage.setItem(THEME_STORAGE_KEY, dark ? "dark" : "light");
       } catch (e) {}
@@ -2342,6 +2357,16 @@
         document.getElementById("auth-screen").classList.remove("hidden");
       }
     });
+  </script>
+  <script>
+    // Service Worker regisztráció (PWA telepíthetőséghez, csak erre a mappára)
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", function () {
+        navigator.serviceWorker.register("./sw.js").catch(function (err) {
+          console.warn("Service Worker regisztráció sikertelen:", err);
+        });
+      });
+    }
   </script>
 </body>
 </html>
